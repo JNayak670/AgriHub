@@ -18,11 +18,14 @@ router.get('/', async (req, res) => {
 
     const apiKey = process.env.OPENWEATHER_API_KEY;
     const lower = cityName.toLowerCase();
+    
+    
 
     // If valid API key available, attempt live fetch
     if (apiKey && apiKey !== 'XXXXXXXXXX' && apiKey.length > 10) {
       try {
-        const url = `https://api.openweathermap.org/data/2.5/weather?q=${encodeURIComponent(cityName)}&units=metric&appid=${apiKey}`;
+console.log(lower);
+        const url = `https://api.openweathermap.org/data/2.5/weather?q=${(cityName)}&units=metric&appid=${apiKey}`;
         const response = await axios.get(url, { timeout: 4000 });
         
         return res.status(200).json({

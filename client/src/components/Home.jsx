@@ -27,6 +27,17 @@ import {
 export default function Home({ onNavigate }) {
   const quickTools = [
     {
+      id: 'disease',
+      icon: <Sparkles size={32} className="text-emerald-700" />,
+      emoji: '🍀',
+      title: 'Plant Disease Doctor',
+      tag: 'AI Leaf Diagnosis',
+      desc: 'Upload a leaf photo to instantly detect leaf blight, fungal spots, and get exact cure treatments.',
+      buttonText: 'Detect Plant Disease',
+      color: 'bg-emerald-50 border-emerald-300 hover:border-emerald-500 text-emerald-950',
+      btnBg: 'bg-emerald-600 hover:bg-emerald-700 text-white'
+    },
+    {
       id: 'crop-recommend',
       icon: <Sprout size={32} className="text-emerald-700" />,
       emoji: '🌾',

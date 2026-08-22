@@ -165,21 +165,22 @@ export const apiService = {
       const res = await axios.get(`${API_BASE}/api/advisory/crop-calendar?region=${encodeURIComponent(region)}&crop=${encodeURIComponent(crop)}`, { timeout: 3000 });
       return res.data;
     } catch (e) {
+      const isWinter = crop.toLowerCase() === 'wheat' || crop.toLowerCase() === 'potato';
       return {
         Region: region,
         Crop: crop,
-        Season: crop === 'Rice' || crop === 'Cotton' ? 'Kharif (Monsoon)' : 'Rabi (Winter)',
-        "Sowing Time": crop === 'Wheat' ? 'November - December' : 'June - July',
-        "Harvesting Time": crop === 'Wheat' ? 'March - April' : 'October - November',
-        "Duration (Days)": crop === 'Wheat' ? '120 days' : '135 days',
-        "Best Soil": crop === 'Wheat' ? 'Alluvial / Loamy' : 'Clayey / Alluvial Loam',
-        "Water Requirement": crop === 'Rice' ? '1200 - 1500 mm' : '450 - 650 mm',
-        "Critical Stages": 'Tillering, Flowering, Grain Formation'
+        Season: isWinter ? 'Rabi (Winter Season)' : 'Kharif (Monsoon Season)',
+        "Sowing Time": isWinter ? 'October 25 - November 20' : 'June 15 - July 15',
+        "Harvesting Time": isWinter ? 'March - April' : 'October - November',
+        "Duration (Days)": crop.toLowerCase() === 'potato' ? '90 - 105 days' : '120 - 135 days',
+        "Best Soil": crop.toLowerCase() === 'cotton' ? 'Deep Black Regur Soil' : 'Well-drained Fertile Loam',
+        "Water Requirement": crop.toLowerCase() === 'rice' ? '1200 - 1400 mm' : '450 - 650 mm',
+        "Critical Stages": 'Seedling Establishment, Active Tillering, Flowering, Grain/Fruit Filling'
       };
     }
   },
 
-  // 7. Crop Rotation
+  // 7. Crop Rotation (Next 2 Seasons)
   getCropRotation: async (currentCrop = 'Rice') => {
     try {
       const res = await axios.post(`${API_BASE}/api/advisory/crop-rotation`, { current_crop: currentCrop }, { timeout: 3000 });
@@ -189,18 +190,54 @@ export const apiService = {
       if (c === 'rice') {
         return {
           current_crop: 'Rice',
-          recommended_next: 'Legumes (Lentils, Chickpea, Green Gram)',
-          benefit: 'Naturally restores nitrogen depletion caused by flooded paddy conditions, breaks weed cycles, and increases soil humus.',
-          estimatedYieldBoost: '+18% for subsequent season',
-          soilImpact: 'Restores Rhizobium nitrogen fixation'
+          current_season: 'Kharif (Monsoon Season)',
+          season_1: {
+            season_name: 'Season 1: Next Season (Rabi / Winter)',
+            recommended_crop: 'Chickpea / Lentils / Wheat',
+            timing: 'Sow in October - November',
+            benefit: 'Pulses fix 40-50 kg/ha atmospheric nitrogen naturally, restoring soil vitality exhausted by waterlogged paddy.',
+            soil_impact: 'Rhizobium bacterial nodules restore nitrogen balance & break aquatic weed cycles',
+            yield_boost: '+20% Higher Yield Next Season'
+          },
+          season_2: {
+            season_name: 'Season 2: Following Season (Zaid / Summer)',
+            recommended_crop: 'Green Gram (Moong) / Sesame / Maize',
+            timing: 'Sow in March - April',
+            benefit: 'Fast-growing deep roots break the hardpan created by paddy puddling, improving soil aeration and water permeability.',
+            soil_impact: 'Builds organic humus, improves percolation by 35%, and halts insect pupal cycles in topsoil',
+            yield_boost: '+18% Long-Term Soil Fertility'
+          },
+          overall_benefits: {
+            urea_saved: 'Saves ₹1,800 - ₹2,400/acre on chemical nitrogen fertilizer',
+            pest_reduction: '65% drop in nematode & stem borer infestation',
+            soil_health_grade: 'Grade A+ (Rich Humus & High Microbial Count)'
+          }
         };
       }
       return {
         current_crop: currentCrop,
-        recommended_next: 'Mustard / Soybean / Cover Crops',
-        benefit: 'Disrupts root rot pathogens, loosens compacted soil layers, and provides balanced nutrient recovery.',
-        estimatedYieldBoost: '+15% yield potential',
-        soilImpact: 'Re-balances soil microbial activity'
+        current_season: 'Current Growing Cycle',
+        season_1: {
+          season_name: 'Season 1: Next Season (Rabi / Winter)',
+          recommended_crop: 'Legumes (Chickpea / Lentils / Green Gram)',
+          timing: 'Sow in October - November',
+          benefit: 'Natural biological nitrogen fixation replenishes soil nutrients and breaks the weed cycle.',
+          soil_impact: 'Enriches soil with organic nitrogen and restores Rhizobium colony',
+          yield_boost: '+18% Higher Yield Next Season'
+        },
+        season_2: {
+          season_name: 'Season 2: Following Season (Summer / Kharif)',
+          recommended_crop: 'Oilseeds / Cover Crops (Mustard / Soybean / Sesame)',
+          timing: 'Sow in March - April or June - July',
+          benefit: 'Diversifies root depth zone, utilizing deeper soil nutrients and loosening hard soil crusts.',
+          soil_impact: 'Improves water percolation and suppresses persistent fungal spores',
+          yield_boost: '+15% Sustained Soil Health'
+        },
+        overall_benefits: {
+          urea_saved: 'Saves 30-40% expenditure on chemical urea',
+          pest_reduction: '60% drop in crop-specific pest recurrence',
+          soil_health_grade: 'Grade A (Balanced Soil Fertility)'
+        }
       };
     }
   },
