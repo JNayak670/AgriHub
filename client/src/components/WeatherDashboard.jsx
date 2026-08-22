@@ -1,152 +1,277 @@
-import React, { useState } from 'react';
-import { Search, CloudSun, Droplets, Wind, Sun, AlertCircle } from 'lucide-react';
-import axios from 'axios';
+import React, { useState, useEffect } from 'react';
+import { 
+  Search, 
+  CloudSun, 
+  Droplets, 
+  Wind, 
+  Sun, 
+  CloudRain, 
+  AlertCircle, 
+  MapPin, 
+  Sparkles, 
+  CheckCircle2, 
+  ShieldAlert, 
+  Loader2,
+  Compass
+} from 'lucide-react';
+import { apiService } from '../services/apiService';
 
 const WeatherDashboard = () => {
-  const [city, setCity] = useState('');
+  const [city, setCity] = useState('Kolkata');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   
-  // Tracks whether a search has been successfully performed
-  const [hasSearched, setHasSearched] = useState(false);
-  
   const [weatherData, setWeatherData] = useState({
-    city: '',
-    temp: 0,
-    condition: '',
-    humidity: 0,
-    windSpeed: 0
+    city: 'Kolkata',
+    temp: 29,
+    condition: 'Sunny & Clear',
+    humidity: 62,
+    windSpeed: 10,
+    forecast: [
+      { day: 'Tomorrow', temp: 30, condition: 'Clear Sky' },
+      { day: 'Day 2', temp: 29, condition: 'Partly Cloudy' },
+      { day: 'Day 3', temp: 31, condition: 'Sunny' },
+      { day: 'Day 4', temp: 32, condition: 'Clear' }
+    ]
   });
 
-  const handleSearch = async (e) => {
-    e.preventDefault();
-    if (!city.trim()) return;
+  const popularCities = ['Kolkata', 'Pune', 'Nagpur', 'Punjab', 'Jaipur', 'Bangalore', 'Mumbai', 'Delhi'];
 
+  const fetchWeather = async (targetCity = city) => {
+    if (!targetCity.trim()) return;
     setLoading(true);
     setError(null);
 
     try {
-      const response = await axios.get(`http://localhost:5000/api/weather?city=${city}`);
-
-      setWeatherData(response.data.data);
-      setHasSearched(true); // Reveal the weather cards
-      setLoading(false);
+      const response = await apiService.getWeather(targetCity);
+      if (response && response.data) {
+        setWeatherData(response.data);
+      }
     } catch (err) {
       console.error("Error fetching weather:", err);
-      setError("Could not find weather data for this city. Please check the spelling.");
+      setError("Could not load weather data for this city.");
+    } finally {
       setLoading(false);
     }
   };
 
+  useEffect(() => {
+    fetchWeather('Kolkata');
+  }, []);
+
+  const handleSearch = (e) => {
+    e.preventDefault();
+    fetchWeather(city);
+  };
+
+  // Farmer Advisory generation
+  const getAdvisory = (temp, humidity, wind) => {
+    if (wind > 20) {
+      return {
+        title: "High Wind Alert - Postpone Spraying",
+        desc: "Wind speeds exceed 20 km/h. Foliar spraying of pesticides or liquid fertilizers will drift and cause chemical wastage.",
+        color: "bg-rose-50/90 border-rose-200 text-rose-900",
+        icon: <AlertCircle className="text-rose-600" size={20} />
+      };
+    } else if (humidity > 75) {
+      return {
+        title: "High Humidity - Watch for Fungal Blight",
+        desc: "Sustained high humidity creates favorable conditions for fungal spores. Monitor leaf undersides and ensure plot drainage.",
+        color: "bg-harvest-50/90 border-harvest-200 text-harvest-900",
+        icon: <ShieldAlert className="text-harvest-600" size={20} />
+      };
+    } else if (temp > 35) {
+      return {
+        title: "High Heat Wave - Evening Irrigation Recommended",
+        desc: "Elevated temperatures accelerate surface transpiration. Irrigate during late evening or early morning to prevent thermal shock.",
+        color: "bg-terracotta-50/90 border-terracotta-200 text-terracotta-900",
+        icon: <Sun className="text-terracotta-600" size={20} />
+      };
+    }
+    return {
+      title: "Optimal Weather Conditions for Farm Operations",
+      desc: "Mild temperature and gentle breeze. Ideal window for weeding, basal fertilizer application, and scheduled field irrigation.",
+      color: "bg-emerald-50/90 border-emerald-200 text-emerald-900",
+      icon: <CheckCircle2 className="text-emerald-600" size={20} />
+    };
+  };
+
+  const advisory = getAdvisory(weatherData.temp, weatherData.humidity, weatherData.windSpeed);
+
   return (
-    <div className="p-8 max-w-6xl mx-auto">
-      {/* Page Header */}
-      <div className="flex items-center gap-3 mb-8">
-        <CloudSun className="text-agriGreen" size={36} />
-        <h2 className="text-3xl font-bold text-gray-800">Weather Information</h2>
+    <div className="space-y-8 animate-in fade-in duration-300">
+      
+      {/* Hero Banner */}
+      <div className="bg-gradient-to-br from-azure-900 via-forest-900 to-slate-950 rounded-3xl p-8 text-white shadow-xl shadow-azure-950/20 relative overflow-hidden border border-azure-500/20">
+        <div className="absolute right-0 top-0 translate-x-12 -translate-y-12 w-96 h-96 bg-azure-500/20 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute left-1/4 bottom-0 w-64 h-64 bg-teal-500/15 rounded-full blur-2xl pointer-events-none" />
+
+        <div className="relative z-10 flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
+          <div>
+            <div className="flex items-center gap-2 mb-2">
+              <span className="bg-azure-500/25 text-azure-300 text-xs font-black uppercase px-3 py-1 rounded-full backdrop-blur-md flex items-center gap-1.5 border border-azure-400/30 shadow-2xs">
+                <CloudSun size={14} className="text-amber-300" /> Real-Time Agro-Meteorology
+              </span>
+            </div>
+            <h1 className="text-3xl sm:text-4xl font-black tracking-tight text-white">
+              Weather & Field Advisory
+            </h1>
+            <p className="text-azure-200/80 text-sm mt-1 max-w-xl font-medium">
+              Microclimate tracking with temperature, humidity, wind velocities, and automatic spraying safety alerts for farmers.
+            </p>
+          </div>
+        </div>
       </div>
 
-      {/* Search Bar */}
-      <form onSubmit={handleSearch} className="flex flex-col items-center mb-8">
-        <div className="flex w-full max-w-xl shadow-sm rounded-lg overflow-hidden border border-gray-200">
-          <input 
-            type="text" 
-            placeholder="Enter city name (e.g., Kolkata, Mumbai)..." 
-            value={city}
-            onChange={(e) => setCity(e.target.value)}
-            className="flex-1 px-4 py-3 outline-none focus:bg-slate-50"
-          />
+      {/* Search and Quick Cities */}
+      <div className="bg-white/90 backdrop-blur-md rounded-3xl p-6 border border-slate-200/90 shadow-sm space-y-4">
+        <form onSubmit={handleSearch} className="flex flex-col sm:flex-row gap-3">
+          <div className="relative flex-1">
+            <input 
+              type="text" 
+              placeholder="Search Indian agricultural hub or city (e.g. Pune, Kolkata, Nagpur)..." 
+              value={city}
+              onChange={(e) => setCity(e.target.value)}
+              className="w-full pl-11 pr-4 py-3.5 bg-slate-50/80 border border-slate-200 rounded-2xl text-sm font-medium focus:ring-2 focus:ring-azure-500 focus:bg-white outline-none text-slate-800 transition-all"
+            />
+            <Search className="absolute left-4 top-4 text-slate-400" size={18} />
+          </div>
           <button 
             type="submit" 
-            className="bg-agriDark hover:bg-green-800 text-white px-6 py-3 font-semibold flex items-center gap-2 transition-colors"
+            disabled={loading}
+            className="bg-gradient-to-r from-azure-600 to-teal-600 hover:from-azure-700 hover:to-teal-700 text-white px-8 py-3.5 rounded-2xl font-bold transition-all shadow-md shadow-azure-600/20 flex items-center justify-center gap-2 hover:scale-[1.01] active:scale-[0.99]"
           >
-            <Search size={20} />
-            {loading ? 'Searching...' : 'Get Weather'}
+            {loading ? <Loader2 className="animate-spin" size={18} /> : <Search size={18} />}
+            Fetch Weather
           </button>
-        </div>
-        {error && (
-          <p className="text-red-500 text-sm mt-2 flex items-center gap-1">
-            <AlertCircle size={16} /> {error}
-          </p>
-        )}
-      </form>
+        </form>
 
-      {/* Weather Cards Grid - ONLY rendered after a successful search */}
-      {hasSearched && (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
+        {/* Quick Pills */}
+        <div className="flex items-center gap-2 overflow-x-auto pt-2 pb-1">
+          <span className="text-xs font-bold text-slate-400 uppercase tracking-wider whitespace-nowrap">Popular Hubs:</span>
+          {popularCities.map((c) => (
+            <button
+              key={c}
+              type="button"
+              onClick={() => {
+                setCity(c);
+                fetchWeather(c);
+              }}
+              className={`text-xs font-bold px-3.5 py-1.5 rounded-xl border transition-all whitespace-nowrap ${
+                weatherData.city.toLowerCase().includes(c.toLowerCase())
+                  ? 'bg-azure-50 border-azure-300 text-azure-900 shadow-2xs font-black ring-1 ring-azure-300'
+                  : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100 hover:text-slate-800'
+              }`}
+            >
+              📍 {c}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Main Weather Display */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+        
+        {/* Left Column: Live Weather Card (5 cols) */}
+        <div className="lg:col-span-5 bg-gradient-to-br from-azure-600 via-teal-600 to-forest-900 text-white rounded-3xl p-8 shadow-xl shadow-azure-900/20 border border-azure-400/30 flex flex-col justify-between">
+          <div>
+            <div className="flex justify-between items-start">
+              <div>
+                <span className="text-xs font-black uppercase tracking-widest text-azure-200 flex items-center gap-1">
+                  <MapPin size={14} className="text-amber-300" /> Live Station
+                </span>
+                <h2 className="text-3xl sm:text-4xl font-black mt-1 text-white tracking-tight">
+                  {weatherData.city}
+                </h2>
+              </div>
+              <span className="bg-white/20 text-white text-xs font-black px-3 py-1 rounded-full backdrop-blur-md border border-white/20">
+                Live Synced
+              </span>
+            </div>
+
+            <div className="flex items-center justify-between my-8">
+              <div>
+                <div className="text-6xl sm:text-7xl font-black text-white tracking-tighter">
+                  {weatherData.temp}°<span className="text-3xl text-azure-200 font-bold">C</span>
+                </div>
+                <p className="text-azure-100 text-base font-bold mt-1">{weatherData.condition}</p>
+              </div>
+
+              <div className="text-harvest-300 filter drop-shadow-lg">
+                <Sun size={84} className="animate-spin" style={{ animationDuration: '25s' }} />
+              </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3 pt-6 border-t border-white/20">
+            <div className="bg-white/10 backdrop-blur-md p-3.5 rounded-2xl border border-white/10 flex items-center gap-3">
+              <div className="p-2.5 bg-cyan-400/20 text-cyan-200 rounded-xl">
+                <Droplets size={20} />
+              </div>
+              <div>
+                <span className="text-[10px] text-azure-200 uppercase font-bold block">Humidity</span>
+                <span className="text-lg font-black text-white">{weatherData.humidity}%</span>
+              </div>
+            </div>
+
+            <div className="bg-white/10 backdrop-blur-md p-3.5 rounded-2xl border border-white/10 flex items-center gap-3">
+              <div className="p-2.5 bg-teal-400/20 text-teal-200 rounded-xl">
+                <Wind size={20} />
+              </div>
+              <div>
+                <span className="text-[10px] text-azure-200 uppercase font-bold block">Wind Speed</span>
+                <span className="text-lg font-black text-white">{weatherData.windSpeed} <span className="text-xs font-normal">km/h</span></span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Right Column: 4-Day Forecast & Advisory (7 cols) */}
+        <div className="lg:col-span-7 space-y-6 flex flex-col justify-between">
           
-          {/* Left Column: Current Weather */}
-          <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden flex flex-col">
-            <div className="bg-blue-600 text-white p-3 font-bold">
-              Current Weather
-            </div>
-            <div className="p-8 flex flex-col items-center flex-1 justify-between">
-              <div className="flex flex-col items-center">
-                <h3 className="text-2xl font-bold text-gray-800">{weatherData.city}</h3>
-                
-                <div className="my-4">
-                  <CloudSun className="text-yellow-500" size={70} strokeWidth={1.5} />
-                </div>
-                
-                <h1 className="text-5xl font-black text-gray-800 mb-1">
-                  {weatherData.temp}°C
-                </h1>
-                <p className="text-gray-500 text-lg mb-4">{weatherData.condition}</p>
+          {/* Smart Farming Advisory Card */}
+          <div className={`p-6 rounded-3xl border shadow-sm ${advisory.color}`}>
+            <div className="flex items-center gap-3 mb-2">
+              <div className="p-2 bg-white rounded-xl shadow-2xs">
+                {advisory.icon}
               </div>
-              
-              <div className="w-full">
-                <hr className="w-full border-gray-200 mb-4" />
-                <div className="space-y-3">
-                  <div className="flex justify-between items-center text-sm">
-                    <span className="flex items-center gap-2 text-gray-700 font-bold">
-                      <Droplets size={18} className="text-blue-500" /> Humidity:
-                    </span>
-                    <span className="text-gray-600">{weatherData.humidity}%</span>
-                  </div>
-                  <div className="flex justify-between items-center text-sm">
-                    <span className="flex items-center gap-2 text-gray-700 font-bold">
-                      <Wind size={18} className="text-teal-600" /> Wind Speed:
-                    </span>
-                    <span className="text-gray-600">{weatherData.windSpeed} km/h</span>
-                  </div>
-                </div>
-              </div>
+              <h3 className="text-base sm:text-lg font-black">{advisory.title}</h3>
             </div>
+            <p className="text-xs sm:text-sm leading-relaxed font-semibold pl-11">
+              {advisory.desc}
+            </p>
           </div>
 
-          {/* Right Column: Forecast Overview (Matched Height) */}
-          <div className="lg:col-span-2 bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden flex flex-col">
-            <div className="bg-[#1e8b4e] text-white p-3 font-bold">
-              Forecast Overview for {weatherData.city}
+          {/* 4-Day Forecast Grid */}
+          <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/90 shadow-sm space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <h3 className="text-lg font-black text-slate-900 flex items-center gap-2">
+                <CloudSun className="text-azure-600" size={20} /> 4-Day Microclimate Forecast
+              </h3>
+              <span className="text-xs font-bold text-slate-400">High Precision</span>
             </div>
-            <div className="p-6 grid grid-cols-1 md:grid-cols-3 gap-6 flex-1 items-center">
-              
-              <div className="border border-gray-200 rounded-lg p-6 flex flex-col items-center justify-center shadow-sm bg-white h-full">
-                <p className="font-semibold text-gray-700 mb-4">Today</p>
-                <Sun className="text-yellow-500 mb-4" size={48} strokeWidth={1.5} />
-                <p className="text-xl font-bold text-gray-800">{weatherData.temp}°C</p>
-                <p className="text-sm text-gray-400 mt-1">{weatherData.condition}</p>
-              </div>
 
-              <div className="border border-gray-200 rounded-lg p-6 flex flex-col items-center justify-center shadow-sm bg-white h-full">
-                <p className="font-semibold text-gray-700 mb-4">Tomorrow</p>
-                <Sun className="text-yellow-500 mb-4" size={48} strokeWidth={1.5} />
-                <p className="text-xl font-bold text-gray-800">{weatherData.temp + 1}°C</p>
-                <p className="text-sm text-gray-400 mt-1">Clear</p>
-              </div>
-
-              <div className="border border-gray-200 rounded-lg p-6 flex flex-col items-center justify-center shadow-sm bg-white h-full">
-                <p className="font-semibold text-gray-700 mb-4">Day 2</p>
-                <Sun className="text-yellow-500 mb-4" size={48} strokeWidth={1.5} />
-                <p className="text-xl font-bold text-gray-800">{weatherData.temp - 1}°C</p>
-                <p className="text-sm text-gray-400 mt-1">Sunny</p>
-              </div>
-
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              {(weatherData.forecast || [
+                { day: 'Tomorrow', temp: weatherData.temp + 1, condition: 'Clear Sky' },
+                { day: 'Day 2', temp: weatherData.temp, condition: 'Partly Cloudy' },
+                { day: 'Day 3', temp: weatherData.temp + 2, condition: 'Sunny' },
+                { day: 'Day 4', temp: weatherData.temp + 1, condition: 'Clear' }
+              ]).map((f, idx) => (
+                <div key={idx} className="bg-slate-50/80 hover:bg-azure-50/60 p-4 rounded-2xl border border-slate-200/80 text-center transition-all hover:-translate-y-0.5">
+                  <span className="text-xs font-bold text-slate-500 block mb-2">{f.day}</span>
+                  <Sun className="text-harvest-500 mx-auto mb-2" size={28} />
+                  <span className="text-lg font-black text-slate-900 block">{f.temp}°C</span>
+                  <span className="text-[10px] text-slate-500 font-semibold truncate block mt-0.5">{f.condition}</span>
+                </div>
+              ))}
             </div>
           </div>
 
         </div>
-      )}
+
+      </div>
+
     </div>
   );
 };

@@ -1,15 +1,16 @@
-const express = require('express');
-const router = express.Router();
-const {
+import express from 'express';
+import {
   createLand,
   getUserLands,
   updateLand,
   deleteLand
-} = require('../controllers/landController');
+} from '../controllers/landController.js';
+
+const router = express.Router();
 
 router.post('/', createLand);
 router.get('/user/:userId', getUserLands);
 router.put('/:id', updateLand);
 router.delete('/:id', deleteLand);
 
-module.exports = router;
+export default router;

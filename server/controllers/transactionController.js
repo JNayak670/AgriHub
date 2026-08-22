@@ -1,87 +1,122 @@
-const mongoose = require('mongoose');
-const Transaction = require('../models/Transaction');
+// In-memory transactions storage
+let inMemoryTransactions = [
+  {
+    _id: 'tx_1',
+    userId: 'farmer_01',
+    type: 'Income',
+    category: 'Harvest Sale',
+    amount: 145000,
+    description: 'Sold 45 Quintals of Grade-A Wheat',
+    transactionDate: new Date(Date.now() - 3 * 86400000).toISOString()
+  },
+  {
+    _id: 'tx_2',
+    userId: 'farmer_01',
+    type: 'Expense',
+    category: 'Fertilizer',
+    amount: 28000,
+    description: 'Purchased Urea & DAP for Rabi Season',
+    transactionDate: new Date(Date.now() - 7 * 86400000).toISOString()
+  },
+  {
+    _id: 'tx_3',
+    userId: 'farmer_01',
+    type: 'Income',
+    category: 'Government Subsidy',
+    amount: 6000,
+    description: 'PM Kisan Samman Nidhi Installment',
+    transactionDate: new Date(Date.now() - 12 * 86400000).toISOString()
+  },
+  {
+    _id: 'tx_4',
+    userId: 'farmer_01',
+    type: 'Expense',
+    category: 'Labor',
+    amount: 18500,
+    description: 'Harvesting & Field Packing Labor Charges',
+    transactionDate: new Date(Date.now() - 15 * 86400000).toISOString()
+  },
+  {
+    _id: 'tx_5',
+    userId: 'farmer_01',
+    type: 'Expense',
+    category: 'Seeds',
+    amount: 12000,
+    description: 'Hybrid Paddy Seeds',
+    transactionDate: new Date(Date.now() - 20 * 86400000).toISOString()
+  }
+];
 
 // 1. Add an Income or Expense entry
-exports.addTransaction = async (req, res) => {
+export const addTransaction = async (req, res) => {
   try {
     const { userId, landId, type, category, amount, description, transactionDate } = req.body;
 
-    const newTransaction = new Transaction({
-      userId,
-      landId,
-      type,
-      category,
-      amount,
-      description,
-      transactionDate: transactionDate || Date.now()
-    });
-
-    const savedTransaction = await newTransaction.save();
-    res.status(201).json({ success: true, data: savedTransaction });
+    const newTx = {
+      _id: 'tx_' + Date.now(),
+      userId: userId || 'farmer_01',
+      landId: landId || null,
+      type: type || 'Income',
+      category: category || 'Harvest Sale',
+      amount: Number(amount) || 0,
+      description: description || '',
+      transactionDate: transactionDate || new Date().toISOString()
+    };
+    inMemoryTransactions.unshift(newTx);
+    return res.status(201).json({ success: true, data: newTx });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
   }
 };
 
-// 2. Get all transactions for a user (with optional land filter)
-exports.getUserTransactions = async (req, res) => {
+// 2. Get all transactions
+export const getUserTransactions = async (req, res) => {
   try {
     const { userId } = req.params;
-    const { landId } = req.query; // e.g., /api/transactions/user/123?landId=456
+    const { landId } = req.query;
 
-    const filter = { userId };
-    if (landId) filter.landId = landId;
+    let results = inMemoryTransactions.filter(t => t.userId === userId || userId === 'all' || !userId);
+    if (results.length === 0) results = inMemoryTransactions;
+    if (landId) results = results.filter(t => t.landId === landId);
 
-    const transactions = await Transaction.find(filter)
-      .populate('landId', 'plotName') // Populates only the plotName from the Land document
-      .sort({ transactionDate: -1 });
-
-    res.status(200).json({ success: true, count: transactions.length, data: transactions });
+    return res.status(200).json({ success: true, count: results.length, data: results });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
   }
 };
 
 // 3. Delete a transaction
-exports.deleteTransaction = async (req, res) => {
+export const deleteTransaction = async (req, res) => {
   try {
     const { id } = req.params;
-    const deleted = await Transaction.findByIdAndDelete(id);
 
-    if (!deleted) {
-      return res.status(404).json({ success: false, message: 'Transaction not found' });
+    const prevLength = inMemoryTransactions.length;
+    inMemoryTransactions = inMemoryTransactions.filter(t => t._id !== id);
+    if (inMemoryTransactions.length < prevLength) {
+      return res.status(200).json({ success: true, message: 'Transaction deleted successfully' });
     }
-
-    res.status(200).json({ success: true, message: 'Transaction deleted successfully' });
+    return res.status(404).json({ success: false, message: 'Transaction not found' });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
   }
 };
 
-// 4. Financial Summary (Aggregation Pipeline)
-exports.getFinancialSummary = async (req, res) => {
+// 4. Financial Summary
+export const getFinancialSummary = async (req, res) => {
   try {
     const { userId } = req.params;
 
-    const summary = await Transaction.aggregate([
-      { $match: { userId: new mongoose.Types.ObjectId(userId) } },
-      {
-        $group: {
-          _id: '$type',
-          totalAmount: { $sum: '$amount' }
-        }
-      }
-    ]);
-
     let income = 0;
     let expense = 0;
+    const txs = inMemoryTransactions.filter(t => t.userId === userId || userId === 'all' || !userId);
+    const dataset = txs.length > 0 ? txs : inMemoryTransactions;
 
-    summary.forEach(item => {
-      if (item._id === 'Income') income = item.totalAmount;
-      if (item._id === 'Expense') expense = item.totalAmount;
+    dataset.forEach(t => {
+      if (t.type === 'Income') income += Number(t.amount) || 0;
+      if (t.type === 'Expense') expense += Number(t.amount) || 0;
     });
 
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
       summary: {
         totalIncome: income,

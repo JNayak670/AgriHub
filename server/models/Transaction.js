@@ -1,15 +1,13 @@
-const mongoose = require('mongoose');
+import mongoose from 'mongoose';
 
 const transactionSchema = new mongoose.Schema({
   userId: {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: 'User',
+    type: String,
     required: true
   },
   landId: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'Land',
-    // Optional: Allows tracking finances per specific plot of land
     required: false 
   },
   type: {
@@ -19,8 +17,7 @@ const transactionSchema = new mongoose.Schema({
   },
   category: {
     type: String,
-    // Helps generate pie charts in the React frontend
-    enum: ['Seeds', 'Fertilizer', 'Labor', 'Equipment', 'Harvest Sale', 'Government Subsidy', 'Other'],
+    enum: ['Seeds', 'Fertilizer', 'Labor', 'Equipment', 'Harvest Sale', 'Government Subsidy', 'Pesticides', 'Irrigation', 'Other'],
     required: true
   },
   amount: {
@@ -38,4 +35,5 @@ const transactionSchema = new mongoose.Schema({
   }
 }, { timestamps: true });
 
-module.exports = mongoose.model('Transaction', transactionSchema);
+const Transaction = mongoose.model('Transaction', transactionSchema);
+export default Transaction;

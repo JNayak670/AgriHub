@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+import mongoose from 'mongoose';
 
 const userSchema = new mongoose.Schema({
   name: {
@@ -14,13 +14,13 @@ const userSchema = new mongoose.Schema({
   },
   password: {
     type: String,
-    required: true // Store hashed passwords only (e.g., using bcrypt)
+    required: true
   },
   phone: {
     type: String,
     required: false
   }
-}, { timestamps: true }); 
-// timestamps: true automatically adds createdAt and updatedAt fields
+}, { timestamps: true });
 
-module.exports = mongoose.model('User', userSchema);
+const User = mongoose.model('User', userSchema);
+export default User;

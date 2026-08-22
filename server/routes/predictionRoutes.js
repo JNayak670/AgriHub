@@ -1,7 +1,8 @@
-const express = require('express');
+import express from 'express';
+import { getPrediction } from '../controllers/predictionController.js';
+
 const router = express.Router();
-const { getPrediction } = require('../controllers/predictionController');
 
 router.post('/recommend', getPrediction);
 
-module.exports = router;
+export default router;

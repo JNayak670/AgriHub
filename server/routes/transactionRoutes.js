@@ -1,15 +1,16 @@
-const express = require('express');
-const router = express.Router();
-const {
+import express from 'express';
+import {
   addTransaction,
   getUserTransactions,
   deleteTransaction,
   getFinancialSummary
-} = require('../controllers/transactionController');
+} from '../controllers/transactionController.js';
+
+const router = express.Router();
 
 router.post('/', addTransaction);
 router.get('/user/:userId', getUserTransactions);
 router.get('/summary/:userId', getFinancialSummary);
 router.delete('/:id', deleteTransaction);
 
-module.exports = router;
+export default router;

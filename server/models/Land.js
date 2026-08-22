@@ -1,13 +1,12 @@
-const mongoose = require('mongoose');
+import mongoose from 'mongoose';
 
 const landSchema = new mongoose.Schema({
   userId: {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: 'User', // References the User collection
+    type: String, // Allow string or ObjectId for versatility
     required: true
   },
   plotName: {
-    type: String, // e.g., "North Field"
+    type: String,
     required: true
   },
   areaInAcres: {
@@ -16,19 +15,20 @@ const landSchema = new mongoose.Schema({
   },
   soilType: {
     type: String,
-    enum: ['Clay', 'Sandy', 'Loamy', 'Silt', 'Peaty', 'Saline'], // Restricts input to specific types
+    enum: ['Clay', 'Clayey', 'Sandy', 'Loamy', 'Silt', 'Peaty', 'Saline', 'Black', 'Red'],
     required: true
   },
   location: {
     state: String,
     district: String,
-    lat: Number, // Latitude for weather API
-    lon: Number  // Longitude for weather API
+    lat: Number,
+    lon: Number
   },
   currentCrop: {
     type: String,
-    default: null // Can be updated after the prediction model recommends a crop
+    default: null
   }
 }, { timestamps: true });
 
-module.exports = mongoose.model('Land', landSchema);
+const Land = mongoose.model('Land', landSchema);
+export default Land;
