@@ -8,6 +8,16 @@ import os
 app = Flask(__name__)
 CORS(app)
 
+CROP_ICONS = {
+    "wheat": "🌾 Wheat",
+    "rice": "🌾 Rice", 
+    "cotton": "☁️ Cotton", 
+    "maize": "🌽 Maize", 
+    "sugarcane": "🌱 Sugarcane", 
+    "potato": "🥔 Potato", 
+    "pulses": "🫘 Pulses"
+}
+
 # ---------------------------------------------------------
 # SETUP: Load CSV and Train Fertilizer Model on Startup
 # ---------------------------------------------------------

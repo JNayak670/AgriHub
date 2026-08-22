@@ -1,18 +1,11 @@
 import React, { useState } from 'react';
 import { 
   Tractor, 
-  Sparkles, 
-  Layers, 
   CheckCircle2, 
-  Compass, 
-  ShieldCheck, 
-  Loader2, 
-  ArrowRight, 
-  Leaf, 
-  Clock,
-  Hammer
+  Loader2 
 } from 'lucide-react';
 import { apiService } from '../services/apiService';
+import { getCropLabelWithIcon } from '../constants/cropIcons';
 
 export default function LandPrep() {
   const [form, setForm] = useState({ soil_type: 'Clay', target_crop: 'Rice' });
@@ -37,48 +30,49 @@ export default function LandPrep() {
   };
 
   return (
-    <div className="space-y-8 animate-in fade-in duration-300">
+    <div className="space-y-6 animate-in fade-in duration-300 max-w-7xl mx-auto">
       
-      {/* Hero Banner */}
-      <div className="bg-gradient-to-br from-forest-900 via-forest-850 to-slate-950 rounded-3xl p-8 text-white shadow-xl shadow-forest-950/20 relative overflow-hidden border border-emerald-500/20">
-        <div className="absolute right-0 top-0 translate-x-12 -translate-y-12 w-96 h-96 bg-emerald-500/20 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute left-1/4 bottom-0 w-64 h-64 bg-teal-500/15 rounded-full blur-2xl pointer-events-none" />
+      {/* Header Banner */}
+      <div className="bg-gradient-to-r from-orange-800 to-emerald-900 rounded-3xl p-6 sm:p-8 text-white shadow-lg border-2 border-orange-600 flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
+        <div>
+          <span className="bg-orange-700/80 text-amber-300 text-xs font-black uppercase px-3 py-1 rounded-full border border-orange-400 inline-block mb-2">
+            🚜 Field Preparation & Plowing
+          </span>
+          <h1 className="text-2xl sm:text-4xl font-black tracking-tight text-white">
+            How to Prepare & Plow My Field?
+          </h1>
+          <p className="text-orange-100 text-xs sm:text-sm mt-1 max-w-xl font-medium">
+            Get step-by-step guidance on plowing depth, land levelling, and organic manure application for your soil and planned crop.
+          </p>
+        </div>
 
-        <div className="relative z-10 flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
+        <div className="bg-orange-950/60 p-4 rounded-2xl border border-orange-400/40 text-xs text-orange-100 flex items-center gap-3">
+          <span className="text-3xl">🚜</span>
           <div>
-            <div className="flex items-center gap-2 mb-2">
-              <span className="bg-emerald-500/25 text-emerald-300 text-xs font-black uppercase px-3 py-1 rounded-full backdrop-blur-md flex items-center gap-1.5 border border-emerald-400/30 shadow-2xs">
-                <Tractor size={14} className="text-amber-300" /> Agronomic Tillage & Soil Architecture
-              </span>
-            </div>
-            <h1 className="text-3xl sm:text-4xl font-black tracking-tight text-white">
-              Land Preparation & Seedbed Guide
-            </h1>
-            <p className="text-emerald-200/80 text-sm mt-1 max-w-xl font-medium">
-              Customized tillage depth, precision grading, organic amendments, and bio-consortium application protocols tailored to specific soil physics and target root architectures.
-            </p>
+            <span className="font-bold text-white block">Strong Roots & Good Drainage</span>
+            <span>Proper land preparation gives +20% higher yield.</span>
           </div>
         </div>
       </div>
 
-      {/* Main Grid: Selectors Left, Roadmap Right */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+      {/* Main Grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         
         {/* Selectors Left (5 cols) */}
-        <div className="lg:col-span-5 bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/90 shadow-sm space-y-6">
-          <div className="border-b border-slate-100 pb-4">
-            <h3 className="text-xl font-black text-slate-900 flex items-center gap-2">
-              <Layers className="text-emerald-600" size={22} /> Farm Plot Characteristics
-            </h3>
-            <p className="text-xs text-slate-500 mt-0.5">Select existing soil texture and planned crop</p>
+        <div className="lg:col-span-5 bg-white rounded-3xl p-6 sm:p-7 border-2 border-orange-200 shadow-sm space-y-5">
+          <div className="border-b border-orange-100 pb-3">
+            <h2 className="text-lg sm:text-xl font-black text-orange-950">
+              Select Soil & Target Crop
+            </h2>
+            <p className="text-xs text-slate-500 font-medium">Choose your field soil and planned crop</p>
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-6">
+          <form onSubmit={handleSubmit} className="space-y-5">
             
             {/* Soil Type */}
-            <div>
-              <label className="block text-xs font-black text-slate-700 uppercase tracking-wider mb-2">
-                1. Soil Physical Texture
+            <div className="space-y-2">
+              <label className="block text-xs font-black text-orange-950 uppercase tracking-wider">
+                1. What is Your Soil Type?
               </label>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                 {soils.map(s => (
@@ -86,22 +80,22 @@ export default function LandPrep() {
                     key={s}
                     type="button"
                     onClick={() => setForm({...form, soil_type: s})}
-                    className={`p-3 rounded-xl text-xs font-bold transition-all border text-center ${
+                    className={`p-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all border text-center ${
                       form.soil_type === s
-                        ? 'border-emerald-600 bg-emerald-50 text-emerald-950 ring-2 ring-emerald-500/20 shadow-sm font-black'
-                        : 'border-slate-200 text-slate-600 hover:bg-slate-50 hover:text-slate-800'
+                        ? 'border-orange-600 bg-orange-100 text-orange-950 ring-2 ring-orange-500 font-black'
+                        : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
                     }`}
                   >
-                    🧱 {s} Soil
+                    {s} Soil
                   </button>
                 ))}
               </div>
             </div>
 
             {/* Target Crop */}
-            <div>
-              <label className="block text-xs font-black text-slate-700 uppercase tracking-wider mb-2">
-                2. Target Seedbed Crop
+            <div className="space-y-2">
+              <label className="block text-xs font-black text-orange-950 uppercase tracking-wider">
+                2. What Crop Will You Plant?
               </label>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                 {crops.map(c => (
@@ -109,13 +103,13 @@ export default function LandPrep() {
                     key={c}
                     type="button"
                     onClick={() => setForm({...form, target_crop: c})}
-                    className={`p-3 rounded-xl text-xs font-bold transition-all border text-center ${
+                    className={`p-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all border text-center ${
                       form.target_crop === c
-                        ? 'border-emerald-600 bg-emerald-50 text-emerald-950 ring-2 ring-emerald-500/20 shadow-sm font-black'
-                        : 'border-slate-200 text-slate-600 hover:bg-slate-50 hover:text-slate-800'
+                        ? 'border-orange-600 bg-orange-100 text-orange-950 ring-2 ring-orange-500 font-black'
+                        : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
                     }`}
                   >
-                    🌱 {c}
+                    {getCropLabelWithIcon(c)}
                   </button>
                 ))}
               </div>
@@ -124,17 +118,17 @@ export default function LandPrep() {
             <button 
               disabled={loading}
               type="submit" 
-              className="w-full bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700 hover:from-emerald-700 hover:to-teal-700 text-white font-black py-4 rounded-2xl transition-all shadow-xl shadow-emerald-600/25 flex justify-center items-center gap-2 text-base hover:scale-[1.01] active:scale-[0.99]"
+              className="w-full bg-orange-600 hover:bg-orange-700 text-white font-black py-4 px-6 rounded-2xl transition-all shadow-lg flex justify-center items-center gap-2 text-base hover:scale-[1.01]"
             >
               {loading ? (
                 <div className="flex items-center gap-2">
                   <Loader2 className="animate-spin" size={20} />
-                  <span>Synthesizing Tillage Protocol...</span>
+                  <span>Preparing Plowing Steps...</span>
                 </div>
               ) : (
                 <>
-                  <Sparkles size={20} className="text-amber-300" />
-                  Generate Field Preparation Roadmap
+                  <span>🚜</span>
+                  <span>View Land Preparation Steps</span>
                 </>
               )}
             </button>
@@ -143,100 +137,83 @@ export default function LandPrep() {
         </div>
 
         {/* Roadmap Display Right (7 cols) */}
-        <div className="lg:col-span-7 flex flex-col space-y-6">
+        <div className="lg:col-span-7 flex flex-col">
           {result && result.preparation_guide ? (
-            <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/90 shadow-sm space-y-6 animate-in zoom-in-95 duration-300">
+            <div className="bg-white rounded-3xl p-6 sm:p-7 border-2 border-orange-200 shadow-sm space-y-4 flex-1">
               
-              <div className="flex justify-between items-center border-b border-slate-100 pb-4">
+              <div className="flex justify-between items-center border-b border-orange-100 pb-3">
                 <div>
-                  <span className="text-xs font-black uppercase text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-200 shadow-2xs">
-                    Step-By-Step Field Protocol
+                  <span className="text-xs font-black uppercase text-orange-800 bg-orange-100 px-3 py-1 rounded-full border border-orange-300">
+                    Step-by-Step Guide
                   </span>
-                  <h3 className="text-xl font-black text-slate-900 mt-2">
-                    {result.soil_type} Soil ➔ {result.target_crop} Seedbed
+                  <h3 className="text-lg sm:text-xl font-black text-slate-900 mt-2">
+                    {result.soil_type} Soil ➔ {result.target_crop} Field
                   </h3>
                 </div>
-                <div className="text-right">
-                  <span className="text-xs font-bold text-slate-400 block">Preparation Window</span>
-                  <span className="text-sm font-black text-slate-700">15 - 20 Days Pre-Sowing</span>
-                </div>
+                <span className="text-xs font-bold text-slate-500 bg-slate-100 px-2.5 py-1 rounded-lg">
+                  15 Days Before Sowing
+                </span>
               </div>
 
-              {/* Steps Cards */}
-              <div className="space-y-4">
+              {/* Steps */}
+              <div className="space-y-3">
                 
-                {/* Step 1: Plowing & Tillage */}
-                <div className="bg-gradient-to-r from-harvest-50/80 to-amber-50/80 p-5 rounded-2xl border border-harvest-200">
-                  <div className="flex items-center gap-3 mb-2">
-                    <div className="w-8 h-8 rounded-xl bg-harvest-600 text-white font-black flex items-center justify-center text-sm shadow-sm">
+                {/* Step 1 */}
+                <div className="bg-amber-50 p-4 rounded-2xl border border-amber-200">
+                  <div className="flex items-center gap-2.5 mb-1.5">
+                    <span className="w-7 h-7 rounded-xl bg-amber-600 text-white font-black flex items-center justify-center text-xs">
                       1
-                    </div>
-                    <h4 className="text-base font-black text-slate-900">Primary & Secondary Tillage (Plowing)</h4>
+                    </span>
+                    <h4 className="text-sm font-black text-slate-900">Plowing & Tillage</h4>
                   </div>
-                  <p className="text-xs sm:text-sm text-slate-700 font-semibold pl-11 leading-relaxed">
+                  <p className="text-xs sm:text-sm text-slate-700 font-semibold pl-9 leading-relaxed">
                     {result.preparation_guide.plowing}
                   </p>
                 </div>
 
-                {/* Step 2: Levelling */}
-                <div className="bg-gradient-to-r from-azure-50/80 to-blue-50/80 p-5 rounded-2xl border border-azure-200">
-                  <div className="flex items-center gap-3 mb-2">
-                    <div className="w-8 h-8 rounded-xl bg-azure-600 text-white font-black flex items-center justify-center text-sm shadow-sm">
+                {/* Step 2 */}
+                <div className="bg-sky-50 p-4 rounded-2xl border border-sky-200">
+                  <div className="flex items-center gap-2.5 mb-1.5">
+                    <span className="w-7 h-7 rounded-xl bg-sky-600 text-white font-black flex items-center justify-center text-xs">
                       2
-                    </div>
-                    <h4 className="text-base font-black text-slate-900">Precision Laser Levelling & Bed Formation</h4>
+                    </span>
+                    <h4 className="text-sm font-black text-slate-900">Field Levelling & Beds</h4>
                   </div>
-                  <p className="text-xs sm:text-sm text-slate-700 font-semibold pl-11 leading-relaxed">
+                  <p className="text-xs sm:text-sm text-slate-700 font-semibold pl-9 leading-relaxed">
                     {result.preparation_guide.levelling}
                   </p>
                 </div>
 
-                {/* Step 3: Organic Amendment */}
-                <div className="bg-gradient-to-r from-emerald-50/80 to-teal-50/80 p-5 rounded-2xl border border-emerald-200">
-                  <div className="flex items-center gap-3 mb-2">
-                    <div className="w-8 h-8 rounded-xl bg-emerald-600 text-white font-black flex items-center justify-center text-sm shadow-sm">
+                {/* Step 3 */}
+                <div className="bg-emerald-50 p-4 rounded-2xl border border-emerald-200">
+                  <div className="flex items-center gap-2.5 mb-1.5">
+                    <span className="w-7 h-7 rounded-xl bg-emerald-600 text-white font-black flex items-center justify-center text-xs">
                       3
-                    </div>
-                    <h4 className="text-base font-black text-slate-900">Organic Enrichment & Conditioning</h4>
+                    </span>
+                    <h4 className="text-sm font-black text-slate-900">Desi Khad & Compost (Organic Manure)</h4>
                   </div>
-                  <p className="text-xs sm:text-sm text-slate-700 font-semibold pl-11 leading-relaxed">
+                  <p className="text-xs sm:text-sm text-slate-700 font-semibold pl-9 leading-relaxed">
                     {result.preparation_guide.organic_amendment}
                   </p>
                 </div>
 
-                {/* Step 4: Micronutrients if available */}
-                {result.preparation_guide.micro_nutrients && (
-                  <div className="bg-gradient-to-r from-iris-50/80 to-indigo-50/80 p-5 rounded-2xl border border-iris-200">
-                    <div className="flex items-center gap-3 mb-2">
-                      <div className="w-8 h-8 rounded-xl bg-iris-600 text-white font-black flex items-center justify-center text-sm shadow-sm">
-                        4
-                      </div>
-                      <h4 className="text-base font-black text-slate-900">Basal Micronutrients & Bio-Consortium</h4>
-                    </div>
-                    <p className="text-xs sm:text-sm text-slate-700 font-semibold pl-11 leading-relaxed">
-                      {result.preparation_guide.micro_nutrients}
-                    </p>
-                  </div>
-                )}
-
               </div>
 
-              <div className="pt-2 flex items-center justify-between text-xs text-slate-500 font-medium">
-                <span className="flex items-center gap-1.5 text-emerald-700 font-bold">
-                  <CheckCircle2 size={16} /> Agronomy Guideline Verified
+              <div className="pt-2 flex items-center justify-between text-xs text-emerald-800 font-bold border-t border-slate-100">
+                <span className="flex items-center gap-1">
+                  <CheckCircle2 size={15} /> Recommended Farming Practice
                 </span>
-                <span>ICAR Standard Best Practice</span>
               </div>
 
             </div>
           ) : (
-            <div className="bg-gradient-to-br from-slate-900 via-forest-950 to-slate-950 rounded-3xl p-8 text-white border border-slate-700/50 flex flex-col items-center justify-center text-center flex-1 shadow-lg min-h-[400px]">
-              <div className="w-20 h-20 bg-emerald-500/10 border border-emerald-500/30 rounded-3xl flex items-center justify-center text-emerald-400 mb-6 shadow-inner">
-                <Tractor size={40} className="animate-pulse" />
+            <div className="bg-white rounded-3xl p-8 border-2 border-dashed border-orange-300 flex flex-col items-center justify-center text-center flex-1 shadow-sm min-h-[360px]">
+              <div className="w-16 h-16 bg-orange-100 text-orange-700 rounded-3xl flex items-center justify-center text-3xl mb-4">
+                🚜
               </div>
-              <h3 className="text-2xl font-black">Configure Seedbed Details</h3>
-              <p className="text-slate-400 text-sm mt-2 max-w-xs">
-                Select your soil type and target crop on the left to generate the complete tillage and organic preparation roadmap.
+              <h3 className="text-xl font-black text-orange-950">Land Preparation Guide</h3>
+              <p className="text-slate-600 text-xs sm:text-sm mt-2 max-w-xs font-medium">
+                Choose your soil and planned crop on the left, then click <strong className="text-orange-700">View Land Preparation Steps</strong>.
               </p>
             </div>
           )}

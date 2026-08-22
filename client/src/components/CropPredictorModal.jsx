@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { X, Sprout, Loader2, CloudRain, Sparkles, CheckCircle2, Zap, ArrowRight, Compass } from 'lucide-react';
 import { apiService } from '../services/apiService';
 import { storageService } from '../services/storageService';
+import { getCropLabelWithIcon } from '../constants/cropIcons';
 
 const CropPredictorModal = ({ isOpen, onClose, land, onSuccess }) => {
   const [formData, setFormData] = useState({ 
@@ -208,7 +209,7 @@ const CropPredictorModal = ({ isOpen, onClose, land, onSuccess }) => {
                 
                 <div className="text-center my-3">
                   <h2 className="text-4xl font-black tracking-tight uppercase text-white drop-shadow-sm">
-                    🌱 {result.recommendedCrop}
+                    {getCropLabelWithIcon(result.recommendedCrop)}
                   </h2>
                 </div>
 

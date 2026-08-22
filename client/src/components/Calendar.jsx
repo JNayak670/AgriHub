@@ -1,20 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { 
   Calendar as CalendarIcon, 
-  Sparkles, 
-  Sprout, 
-  MapPin, 
   Droplets, 
-  Clock, 
-  Layers, 
-  CheckCircle2, 
-  Loader2, 
   Sun, 
-  CloudRain, 
-  Activity,
-  ArrowRight
+  CheckCircle2, 
+  Loader2 
 } from 'lucide-react';
 import { apiService } from '../services/apiService';
+import { getCropLabelWithIcon } from '../constants/cropIcons';
 
 export default function Calendar() {
   const [form, setForm] = useState({ region: 'South India', crop: 'Rice' });
@@ -41,38 +34,39 @@ export default function Calendar() {
   }, []);
 
   return (
-    <div className="space-y-8 animate-in fade-in duration-300">
+    <div className="space-y-6 animate-in fade-in duration-300 max-w-7xl mx-auto">
       
-      {/* Hero Banner */}
-      <div className="bg-gradient-to-br from-azure-900 via-forest-900 to-slate-950 rounded-3xl p-8 text-white shadow-xl shadow-azure-950/20 relative overflow-hidden border border-azure-500/20">
-        <div className="absolute right-0 top-0 translate-x-12 -translate-y-12 w-96 h-96 bg-azure-500/20 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute left-1/4 bottom-0 w-64 h-64 bg-emerald-500/15 rounded-full blur-2xl pointer-events-none" />
+      {/* Header Banner */}
+      <div className="bg-gradient-to-r from-blue-800 to-emerald-900 rounded-3xl p-6 sm:p-8 text-white shadow-lg border-2 border-blue-600 flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
+        <div>
+          <span className="bg-blue-700/80 text-amber-300 text-xs font-black uppercase px-3 py-1 rounded-full border border-blue-400 inline-block mb-2">
+            🗓️ Sowing & Harvest Calendar
+          </span>
+          <h1 className="text-2xl sm:text-4xl font-black tracking-tight text-white">
+            When Should I Sow and Harvest?
+          </h1>
+          <p className="text-blue-100 text-xs sm:text-sm mt-1 max-w-xl font-medium">
+            Know the best months for seed sowing, critical watering days, total crop duration, and peak harvest windows for your region.
+          </p>
+        </div>
 
-        <div className="relative z-10 flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
+        <div className="bg-blue-950/60 p-4 rounded-2xl border border-blue-400/40 text-xs text-blue-100 flex items-center gap-3">
+          <span className="text-3xl">🗓️</span>
           <div>
-            <div className="flex items-center gap-2 mb-2">
-              <span className="bg-azure-500/25 text-azure-300 text-xs font-black uppercase px-3 py-1 rounded-full backdrop-blur-md flex items-center gap-1.5 border border-azure-400/30 shadow-2xs">
-                <CalendarIcon size={14} className="text-amber-300" /> Agro-Climatic Sowing & Harvesting Cycles
-              </span>
-            </div>
-            <h1 className="text-3xl sm:text-4xl font-black tracking-tight text-white">
-              Crop Calendar & Timelines
-            </h1>
-            <p className="text-azure-200/80 text-sm mt-1 max-w-xl font-medium">
-              Accurate seasonal calendars detailing sowing windows, critical irrigation phases, crop cycle duration, and peak harvest periods for each Indian agro-zone.
-            </p>
+            <span className="font-bold text-white block">Timely Sowing</span>
+            <span>Right planting dates protect from pest attacks.</span>
           </div>
         </div>
       </div>
 
       {/* Selectors Bar */}
-      <div className="bg-white/90 backdrop-blur-md rounded-3xl p-6 border border-slate-200/90 shadow-sm space-y-4">
-        <div className="flex flex-col md:flex-row items-center justify-between gap-4">
+      <div className="bg-white rounded-3xl p-5 sm:p-6 border-2 border-blue-200 shadow-sm space-y-4">
+        <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
           
           {/* Region Chips */}
-          <div className="w-full md:w-auto">
-            <span className="text-xs font-black text-slate-700 uppercase tracking-wider block mb-2">
-              Select Agro-Region:
+          <div>
+            <span className="text-xs font-black text-blue-950 uppercase tracking-wider block mb-2">
+              1. Select Your Region:
             </span>
             <div className="flex flex-wrap gap-2">
               {regions.map(r => (
@@ -83,10 +77,10 @@ export default function Calendar() {
                     setForm({ ...form, region: r });
                     fetchCalendar(r, form.crop);
                   }}
-                  className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${
+                  className={`px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition-all border ${
                     form.region === r
-                      ? 'bg-gradient-to-r from-azure-600 to-teal-600 text-white shadow-md shadow-azure-600/30 scale-[1.02] ring-1 ring-azure-600'
-                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200/80 hover:text-slate-800'
+                      ? 'bg-blue-700 text-white border-blue-700 font-black shadow-xs'
+                      : 'bg-blue-50 text-blue-900 hover:bg-blue-100 border-blue-200'
                   }`}
                 >
                   📍 {r}
@@ -96,9 +90,9 @@ export default function Calendar() {
           </div>
 
           {/* Crop Chips */}
-          <div className="w-full md:w-auto">
-            <span className="text-xs font-black text-slate-700 uppercase tracking-wider block mb-2">
-              Select Target Crop:
+          <div>
+            <span className="text-xs font-black text-blue-950 uppercase tracking-wider block mb-2">
+              2. Select Crop:
             </span>
             <div className="flex flex-wrap gap-2">
               {crops.map(c => (
@@ -109,13 +103,13 @@ export default function Calendar() {
                     setForm({ ...form, crop: c });
                     fetchCalendar(form.region, c);
                   }}
-                  className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${
+                  className={`px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition-all border ${
                     form.crop === c
-                      ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-md shadow-emerald-600/30 scale-[1.02] ring-1 ring-emerald-600'
-                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200/80 hover:text-slate-800'
+                      ? 'bg-emerald-700 text-white border-emerald-700 font-black shadow-xs'
+                      : 'bg-emerald-50 text-emerald-900 hover:bg-emerald-100 border-emerald-200'
                   }`}
                 >
-                  🌱 {c}
+                  {getCropLabelWithIcon(c)}
                 </button>
               ))}
             </div>
@@ -126,87 +120,79 @@ export default function Calendar() {
 
       {/* Results Display */}
       {result ? (
-        <div className="space-y-6">
+        <div className="space-y-4">
           
           {/* Top Banner Result Card */}
-          <div className="bg-gradient-to-r from-slate-900 via-forest-900 to-slate-950 rounded-3xl p-8 text-white border border-emerald-500/20 shadow-xl flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
+          <div className="bg-gradient-to-r from-blue-900 to-teal-950 rounded-3xl p-6 sm:p-7 text-white border-2 border-blue-500 shadow-lg flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
             <div>
-              <div className="flex items-center gap-2 mb-2">
-                <span className="text-xs font-black uppercase text-azure-300 bg-azure-500/20 px-3 py-1 rounded-full border border-azure-400/30">
-                  {result.Region} • {result.Season} Season
-                </span>
-              </div>
-              <h2 className="text-3xl sm:text-4xl font-black text-white">
-                🌱 {result.Crop} Cultivation Cycle
+              <span className="text-xs font-black uppercase text-amber-300 bg-white/10 px-3 py-1 rounded-full border border-white/20 inline-block mb-1">
+                {result.Region} • {result.Season} Season
+              </span>
+              <h2 className="text-2xl sm:text-3xl font-black text-white">
+                {getCropLabelWithIcon(result.Crop)} Crop Calendar
               </h2>
-              <p className="text-slate-300 text-xs mt-1 font-medium">
-                Optimal duration: <strong className="text-harvest-300">{result["Duration (Days)"]}</strong> from seed placement to final harvest
+              <p className="text-blue-200 text-xs sm:text-sm mt-1 font-semibold">
+                Total crop time: <strong className="text-amber-300 font-black">{result["Duration (Days)"]}</strong> from seed to harvest
               </p>
             </div>
 
-            <div className="bg-white/10 backdrop-blur-md p-4 rounded-2xl border border-white/15 text-center min-w-[180px]">
-              <span className="text-[11px] text-azure-200 uppercase font-bold block">Water Requirement</span>
-              <span className="text-lg font-black text-cyan-300 mt-0.5 flex items-center justify-center gap-1">
-                <Droplets size={18} /> {result["Water Requirement"] || "800 - 1200 mm"}
+            <div className="bg-white/15 p-3.5 rounded-2xl border border-white/10 text-center min-w-[160px]">
+              <span className="text-[10px] text-blue-200 uppercase font-bold block">Water Needed</span>
+              <span className="text-base font-black text-cyan-300 mt-0.5 flex items-center justify-center gap-1">
+                <Droplets size={16} /> {result["Water Requirement"] || "800 - 1200 mm"}
               </span>
             </div>
           </div>
 
-          {/* Timeline Cards Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          {/* 3 Timeline Cards */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             
-            {/* Card 1: Sowing Window */}
-            <div className="bg-white rounded-3xl p-6 border border-slate-200/90 shadow-sm flex flex-col justify-between hover:shadow-lg transition-all">
+            {/* Sowing */}
+            <div className="bg-white rounded-3xl p-5 border-2 border-emerald-200 shadow-sm flex flex-col justify-between">
               <div>
-                <div className="p-3 bg-emerald-50 text-emerald-600 rounded-2xl w-fit mb-4 shadow-2xs">
-                  <Sprout size={24} />
-                </div>
-                <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Stage 1: Placement</span>
-                <h3 className="text-xl font-black text-slate-900 mt-1">Sowing Window</h3>
-                <p className="text-base font-bold text-emerald-800 mt-2 bg-emerald-50/80 p-3 rounded-xl border border-emerald-100">
+                <span className="text-2xl block mb-2">🌱</span>
+                <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Step 1: Sowing</span>
+                <h3 className="text-lg font-black text-slate-900 mt-0.5">Best Sowing Time</h3>
+                <p className="text-sm font-black text-emerald-900 mt-2 bg-emerald-50 p-3 rounded-xl border border-emerald-200">
                   🗓️ {result["Sowing Time"]}
                 </p>
               </div>
-              <span className="text-xs text-slate-500 mt-4 block">Best Soil: <strong className="text-slate-800">{result["Best Soil"]}</strong></span>
+              <span className="text-xs text-slate-600 font-semibold mt-3 block">Best Soil: <strong className="text-slate-900">{result["Best Soil"]}</strong></span>
             </div>
 
-            {/* Card 2: Critical Growth Stages */}
-            <div className="bg-white rounded-3xl p-6 border border-slate-200/90 shadow-sm flex flex-col justify-between hover:shadow-lg transition-all">
+            {/* Watering & Care */}
+            <div className="bg-white rounded-3xl p-5 border-2 border-amber-200 shadow-sm flex flex-col justify-between">
               <div>
-                <div className="p-3 bg-harvest-50 text-harvest-600 rounded-2xl w-fit mb-4 shadow-2xs">
-                  <Activity size={24} />
-                </div>
-                <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Stage 2: Maintenance</span>
-                <h3 className="text-xl font-black text-slate-900 mt-1">Critical Stages</h3>
-                <p className="text-xs font-bold text-harvest-950 mt-2 bg-harvest-50/80 p-3 rounded-xl border border-harvest-200 leading-relaxed">
-                  💧 {result["Critical Stages"] || "Vegetative Tiller, Flowering, Grain Filling"}
+                <span className="text-2xl block mb-2">💧</span>
+                <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Step 2: Watering</span>
+                <h3 className="text-lg font-black text-slate-900 mt-0.5">Important Watering Days</h3>
+                <p className="text-xs font-bold text-amber-950 mt-2 bg-amber-50 p-3 rounded-xl border border-amber-200 leading-relaxed">
+                  {result["Critical Stages"] || "Tillering, Flowering, Grain Filling"}
                 </p>
               </div>
-              <span className="text-xs text-slate-500 mt-4 block">Critical for irrigation scheduling</span>
+              <span className="text-xs text-slate-600 font-semibold mt-3 block">Do not let field dry during flowering</span>
             </div>
 
-            {/* Card 3: Harvesting Window */}
-            <div className="bg-white rounded-3xl p-6 border border-slate-200/90 shadow-sm flex flex-col justify-between hover:shadow-lg transition-all">
+            {/* Harvesting */}
+            <div className="bg-white rounded-3xl p-5 border-2 border-blue-200 shadow-sm flex flex-col justify-between">
               <div>
-                <div className="p-3 bg-azure-50 text-azure-600 rounded-2xl w-fit mb-4 shadow-2xs">
-                  <Sun size={24} />
-                </div>
-                <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Stage 3: Harvest</span>
-                <h3 className="text-xl font-black text-slate-900 mt-1">Peak Harvest</h3>
-                <p className="text-base font-bold text-azure-800 mt-2 bg-azure-50/80 p-3 rounded-xl border border-azure-100">
+                <span className="text-2xl block mb-2">🌾</span>
+                <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Step 3: Harvest</span>
+                <h3 className="text-lg font-black text-slate-900 mt-0.5">Harvesting Time</h3>
+                <p className="text-sm font-black text-blue-900 mt-2 bg-blue-50 p-3 rounded-xl border border-blue-200">
                   🌾 {result["Harvesting Time"]}
                 </p>
               </div>
-              <span className="text-xs text-slate-500 mt-4 block">Store grain below 12% moisture</span>
+              <span className="text-xs text-slate-600 font-semibold mt-3 block">Harvest when 85% grains turn golden</span>
             </div>
 
           </div>
 
         </div>
       ) : (
-        <div className="bg-white/90 backdrop-blur-md rounded-3xl p-12 text-center border border-slate-200 shadow-sm">
-          <Loader2 className="animate-spin text-emerald-600 mx-auto mb-3" size={32} />
-          <p className="text-slate-500 font-bold">Loading agricultural calendar...</p>
+        <div className="bg-white rounded-3xl p-10 text-center border-2 border-blue-200 shadow-sm">
+          <Loader2 className="animate-spin text-blue-600 mx-auto mb-2" size={28} />
+          <p className="text-slate-600 font-bold text-sm">Loading crop calendar...</p>
         </div>
       )}
 
