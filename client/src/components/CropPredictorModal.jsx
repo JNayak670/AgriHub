@@ -6,11 +6,11 @@ import { getCropLabelWithIcon } from '../constants/cropIcons';
 
 const CropPredictorModal = ({ isOpen, onClose, land, onSuccess }) => {
   const [formData, setFormData] = useState({ 
-    N: '85', 
+    N: '75', 
     P: '45', 
     K: '45', 
-    ph: '6.5', 
-    rainfall: '950' 
+    ph: '6.8', 
+    rainfall: '110' 
   });
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState(null);
@@ -53,7 +53,7 @@ const CropPredictorModal = ({ isOpen, onClose, land, onSuccess }) => {
     }
   };
 
-  // Quick preset buttons
+  // Quick calibrated preset buttons
   const applyPreset = (n, p, k, ph, rain) => {
     setFormData({ N: String(n), P: String(p), K: String(k), ph: String(ph), rainfall: String(rain) });
   };
@@ -74,7 +74,7 @@ const CropPredictorModal = ({ isOpen, onClose, land, onSuccess }) => {
                   AI Smart Crop Predictor
                 </h3>
                 <p className="text-emerald-100 text-xs mt-0.5 font-medium">
-                  ML-Powered recommendation for <span className="font-bold text-white underline decoration-emerald-300">{land.plotName || land.name}</span>
+                  22-Crop ML Engine for <span className="font-bold text-white underline decoration-emerald-300">{land.plotName || land.name}</span>
                 </p>
               </div>
             </div>
@@ -93,29 +93,36 @@ const CropPredictorModal = ({ isOpen, onClose, land, onSuccess }) => {
           {/* Quick Presets */}
           <div className="flex items-center justify-between bg-emerald-50/80 p-3 rounded-2xl border border-emerald-100">
             <span className="text-xs font-bold text-emerald-900 flex items-center gap-1.5">
-              <Zap size={14} className="text-amber-500" /> Soil Presets:
+              <Zap size={14} className="text-amber-500" /> Presets:
             </span>
-            <div className="flex gap-1.5">
+            <div className="flex gap-1.5 flex-wrap">
               <button 
                 type="button" 
-                onClick={() => applyPreset(90, 42, 43, 6.5, 1200)}
+                onClick={() => applyPreset(90, 45, 40, 6.5, 220)}
                 className="text-[11px] font-bold bg-white text-emerald-800 hover:bg-emerald-100 px-2.5 py-1 rounded-lg border border-emerald-200 transition-colors shadow-2xs"
               >
-                Fertile Loam
+                Monsoon
               </button>
               <button 
                 type="button" 
-                onClick={() => applyPreset(40, 25, 20, 7.2, 450)}
+                onClick={() => applyPreset(40, 65, 80, 7.0, 65)}
                 className="text-[11px] font-bold bg-white text-emerald-800 hover:bg-emerald-100 px-2.5 py-1 rounded-lg border border-emerald-200 transition-colors shadow-2xs"
               >
-                Dry Arid
+                Winter Rabi
               </button>
               <button 
                 type="button" 
-                onClick={() => applyPreset(110, 60, 50, 6.2, 1400)}
+                onClick={() => applyPreset(35, 25, 20, 7.5, 45)}
                 className="text-[11px] font-bold bg-white text-emerald-800 hover:bg-emerald-100 px-2.5 py-1 rounded-lg border border-emerald-200 transition-colors shadow-2xs"
               >
-                Monsoon Paddy
+                Arid Summer
+              </button>
+              <button 
+                type="button" 
+                onClick={() => applyPreset(25, 130, 195, 6.2, 110)}
+                className="text-[11px] font-bold bg-white text-emerald-800 hover:bg-emerald-100 px-2.5 py-1 rounded-lg border border-emerald-200 transition-colors shadow-2xs"
+              >
+                Fruits
               </button>
             </div>
           </div>
@@ -130,10 +137,12 @@ const CropPredictorModal = ({ isOpen, onClose, land, onSuccess }) => {
               </div>
               <div className="grid grid-cols-3 gap-3">
                 <div className="bg-azure-50/80 p-3 rounded-2xl border border-azure-200">
-                  <label className="block text-[11px] font-extrabold text-azure-900 mb-1">Nitrogen (N)</label>
+                  <label className="block text-[11px] font-extrabold text-azure-900 mb-1">Nitrogen (0–140)</label>
                   <input 
                     required 
                     type="number" 
+                    min="0"
+                    max="140"
                     name="N" 
                     value={formData.N}
                     onChange={handleChange} 
@@ -142,10 +151,12 @@ const CropPredictorModal = ({ isOpen, onClose, land, onSuccess }) => {
                 </div>
 
                 <div className="bg-iris-50/80 p-3 rounded-2xl border border-iris-200">
-                  <label className="block text-[11px] font-extrabold text-iris-900 mb-1">Phosphorus (P)</label>
+                  <label className="block text-[11px] font-extrabold text-iris-900 mb-1">Phosphorus (5–145)</label>
                   <input 
                     required 
                     type="number" 
+                    min="5"
+                    max="145"
                     name="P" 
                     value={formData.P}
                     onChange={handleChange} 
@@ -154,10 +165,12 @@ const CropPredictorModal = ({ isOpen, onClose, land, onSuccess }) => {
                 </div>
 
                 <div className="bg-harvest-50/80 p-3 rounded-2xl border border-harvest-200">
-                  <label className="block text-[11px] font-extrabold text-harvest-900 mb-1">Potassium (K)</label>
+                  <label className="block text-[11px] font-extrabold text-harvest-900 mb-1">Potassium (5–205)</label>
                   <input 
                     required 
                     type="number" 
+                    min="5"
+                    max="205"
                     name="K" 
                     value={formData.K}
                     onChange={handleChange} 
@@ -170,10 +183,12 @@ const CropPredictorModal = ({ isOpen, onClose, land, onSuccess }) => {
             {/* pH and Rainfall */}
             <div className="grid grid-cols-2 gap-3">
               <div className="bg-emerald-50/80 p-3 rounded-2xl border border-emerald-200">
-                <label className="block text-[11px] font-extrabold text-emerald-900 mb-1">Soil pH Level</label>
+                <label className="block text-[11px] font-extrabold text-emerald-900 mb-1">Soil pH (3.5–10.0)</label>
                 <input 
                   required 
                   type="number" 
+                  min="3.5"
+                  max="10.0"
                   step="0.1" 
                   name="ph" 
                   value={formData.ph}
@@ -183,10 +198,12 @@ const CropPredictorModal = ({ isOpen, onClose, land, onSuccess }) => {
               </div>
 
               <div className="bg-azure-50/80 p-3 rounded-2xl border border-azure-200">
-                <label className="block text-[11px] font-extrabold text-azure-900 mb-1">Annual Rainfall (mm)</label>
+                <label className="block text-[11px] font-extrabold text-azure-900 mb-1">Rainfall (20–300 mm)</label>
                 <input 
                   required 
                   type="number" 
+                  min="20"
+                  max="300"
                   name="rainfall" 
                   value={formData.rainfall}
                   onChange={handleChange} 

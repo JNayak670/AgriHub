@@ -1,5 +1,7 @@
 import express from 'express';
 import axios from 'axios';
+import { logger } from '../services/logger.js';
+import { generateCropRotationPlan } from '../services/rotationEngine.js';
 
 const router = express.Router();
 
@@ -420,46 +422,28 @@ const rotationDatabase = {
   }
 };
 
-// 2. Crop Rotation Route (Next 2 Seasons)
+// 2. Crop Rotation Route (3-Phase Comprehensive Rotation Engine)
 router.post('/crop-rotation', async (req, res) => {
-  const currentCrop = (req.body.current_crop || 'Rice').toLowerCase().trim();
+  const currentCrop = (req.body.current_crop || 'Rice').trim();
+  const season = (req.body.season || 'Kharif').trim();
+  const soilType = (req.body.soil_type || 'Loamy').trim();
+  const irrigation = (req.body.irrigation || 'Assured Irrigation').trim();
 
   try {
-    const response = await axios.post(`${FLASK_URL}/api/crop-rotation`, req.body, { timeout: 2000 });
-    if (response.data && response.data.season_1 && response.data.season_2) {
-      return res.status(200).json(response.data);
-    }
+    const plan = generateCropRotationPlan({
+      current_crop: currentCrop,
+      season,
+      soil_type: soilType,
+      irrigation
+    });
+
+    logger.backend(`🔄 Crop Rotation Plan Generated ➜ Crop: "${currentCrop}" (${season}, ${soilType}) ➜ Next: "${plan.season_1.recommended_crop}"`);
+
+    return res.status(200).json(plan);
   } catch (err) {
-    // Smooth fallback to Node built-in 2-season database
+    logger.error('Crop Rotation Error', err);
+    return res.status(500).json({ error: 'Failed to generate crop rotation plan.' });
   }
-
-  const result = rotationDatabase[currentCrop] || {
-    current_crop: currentCrop.charAt(0).toUpperCase() + currentCrop.slice(1),
-    current_season: 'Current Season',
-    season_1: {
-      season_name: 'Season 1: Next Season (Rabi / Winter)',
-      recommended_crop: 'Leguminous Pulses (Chickpea / Lentil / Green Gram)',
-      timing: 'Sow in October - November',
-      benefit: 'Natural biological nitrogen fixation replenishes soil nutrients and breaks the weed cycle.',
-      soil_impact: 'Enriches soil with organic nitrogen and restores Rhizobium colony',
-      yield_boost: '+18% Next Season Yield'
-    },
-    season_2: {
-      season_name: 'Season 2: Following Season (Zaid / Summer or Kharif)',
-      recommended_crop: 'Oilseeds / Fodder (Mustard / Soybean / Sesame)',
-      timing: 'Sow in March - April or June - July',
-      benefit: 'Diversifies root depth zone, utilizing deeper soil phosphorus and loosening hard soil crusts.',
-      soil_impact: 'Improves water percolation and suppresses persistent fungal spores',
-      yield_boost: '+15% Sustained Farm Yield'
-    },
-    overall_benefits: {
-      urea_saved: 'Saves 30-40% expenditure on chemical urea fertilizer',
-      pest_reduction: '60% drop in crop-specific pest recurrence',
-      soil_health_grade: 'Grade A (Balanced Soil Fertility)'
-    }
-  };
-
-  return res.status(200).json(result);
 });
 
 // 3. Land Preparation Guide Route

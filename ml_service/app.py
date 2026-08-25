@@ -72,13 +72,31 @@ def log_request(response):
     return response
 
 CROP_ICONS = {
+    "apple": "🍎 Apple",
+    "banana": "🍌 Banana",
+    "blackgram": "🫘 Black Gram",
+    "chickpea": "🫘 Chickpea",
+    "coconut": "🥥 Coconut",
+    "coffee": "☕ Coffee",
+    "cotton": "☁️ Cotton",
+    "grapes": "🍇 Grapes",
+    "jute": "🌿 Jute",
+    "kidneybeans": "🫘 Kidney Beans",
+    "lentil": "🫘 Lentil",
+    "maize": "🌽 Maize",
+    "mango": "🥭 Mango",
+    "mothbeans": "🫘 Moth Beans",
+    "mungbean": "🫘 Mung Bean",
+    "muskmelon": "🍈 Muskmelon",
+    "orange": "🍊 Orange",
+    "papaya": "🍈 Papaya",
+    "pigeonpeas": "🫘 Pigeon Peas",
+    "pomegranate": "🫐 Pomegranate",
+    "rice": "🌾 Rice",
+    "watermelon": "🍉 Watermelon",
     "wheat": "🌾 Wheat",
-    "rice": "🌾 Rice", 
-    "cotton": "☁️ Cotton", 
-    "maize": "🌽 Maize", 
-    "sugarcane": "🌱 Sugarcane", 
-    "potato": "🥔 Potato", 
-    "pulses": "🫘 Pulses"
+    "sugarcane": "🌱 Sugarcane",
+    "potato": "🥔 Potato"
 }
 
 # ---------------------------------------------------------
@@ -100,13 +118,13 @@ try:
     df['Soil_Type_Encoded'] = le_soil.fit_transform(df['Soil_Type'])
     df['Crop_Type_Encoded'] = le_crop.fit_transform(df['Crop_Type'])
     
-    # 3. Define Features (X) and Target (y)
-    X = df[['Temperature', 'Humidity', 'Moisture', 'Soil_Type_Encoded', 'Crop_Type_Encoded']]
-    y = df['Fertilizer_Name']
+    # 3. Define Features (X) and Target (y) - 8 Features
+    X_fert = df[['Temperature', 'Humidity', 'Moisture', 'Soil_Type_Encoded', 'Crop_Type_Encoded', 'Nitrogen', 'Potassium', 'Phosphorous']]
+    y_fert = df['Fertilizer_Name']
 
     # 4. Train the Decision Tree Classifier
     fert_model = DecisionTreeClassifier()
-    fert_model.fit(X, y)
+    fert_model.fit(X_fert, y_fert)
     FERT_MODEL_AVAILABLE = True
     ml_log("📊 Fertilizer Model Trained Successfully", f"Samples={len(df)}, Classes={len(df['Fertilizer_Name'].unique())}")
     
@@ -183,7 +201,7 @@ except Exception as e:
     ml_log("⚠️ Warning: Could not train crop model", str(e))
 
 # ---------------------------------------------------------
-# 3. ENDPOINT: Fertilizer Prediction
+# 3. ENDPOINT: Fertilizer Prediction (7 Fertilizer Classes)
 # ---------------------------------------------------------
 @app.route('/predict/fertilizer', methods=['POST'])
 def predict_fertilizer():
@@ -194,14 +212,18 @@ def predict_fertilizer():
     try:
         data = request.get_json() or {}
         
-        temp = float(data.get('Temperature', data.get('temp', 25.0)))
-        humidity = float(data.get('Humidity', data.get('humidity', 50.0)))
-        moisture = float(data.get('Moisture', data.get('moisture', 30.0)))
+        temp = float(data.get('Temperature', data.get('temp', 28.0)))
+        humidity = float(data.get('Humidity', data.get('humidity', 60.0)))
+        moisture = float(data.get('Moisture', data.get('moisture', 35.0)))
+        
+        n_val = float(data.get('Nitrogen', data.get('N', 22.0)))
+        p_val = float(data.get('Phosphorous', data.get('P', 18.0)))
+        k_val = float(data.get('Potassium', data.get('K', 8.0)))
         
         raw_soil = str(data.get('Soil_Type', data.get('soil_type', 'Loamy'))).strip().lower()
         raw_crop = str(data.get('Crop_Type', data.get('crop_type', 'Wheat'))).strip().lower()
         
-        # Soil Alias Normalizer
+        # Soil Alias Normalizer (5 Soils in Fertilizer.csv)
         soil_map = {
             'clay': 'Clayey', 'clayey': 'Clayey',
             'loam': 'Loamy', 'loamy': 'Loamy',
@@ -211,7 +233,7 @@ def predict_fertilizer():
         }
         soil_type = soil_map.get(raw_soil, 'Loamy')
 
-        # Crop Alias Normalizer
+        # Crop Alias Normalizer (11 Crops in Fertilizer.csv)
         crop_map = {
             'rice': 'Paddy', 'paddy': 'Paddy',
             'wheat': 'Wheat',
@@ -238,12 +260,60 @@ def predict_fertilizer():
             crop_encoded = 0
         
         input_features = pd.DataFrame(
-            [[temp, humidity, moisture, soil_encoded, crop_encoded]],
-            columns=['Temperature', 'Humidity', 'Moisture', 'Soil_Type_Encoded', 'Crop_Type_Encoded']
+            [[temp, humidity, moisture, soil_encoded, crop_encoded, n_val, k_val, p_val]],
+            columns=['Temperature', 'Humidity', 'Moisture', 'Soil_Type_Encoded', 'Crop_Type_Encoded', 'Nitrogen', 'Potassium', 'Phosphorous']
         )
-        prediction = fert_model.predict(input_features)[0]
+        prediction = str(fert_model.predict(input_features)[0])
 
-        ml_log(f"🧪 Fertilizer Recommended for {crop_type}", f"Soil={soil_type}, Temp={temp}°C, Moisture={moisture}% ➜ Output={prediction}")
+        # Exact metadata profiles for the 7 dataset fertilizers
+        metadata = {
+            'Urea': {
+                'npk': '46-0-0',
+                'dosage': '45–50 kg / acre',
+                'splits': '50% Basal + 50% Top-dress at active tillering',
+                'guide': 'Apply 50% as basal dose at sowing and 50% top-dressing after first weeding & irrigation.'
+            },
+            'DAP': {
+                'npk': '18-46-0',
+                'dosage': '40–45 kg / acre',
+                'splits': '100% Basal at sowing',
+                'guide': 'Apply 4-5 cm below seed depth during final land preparation or seedling transplant.'
+            },
+            '10-26-26': {
+                'npk': '10-26-26',
+                'dosage': '50–60 kg / acre',
+                'splits': '50% Basal + 50% at flowering / boll set',
+                'guide': 'Soil drill or ring placement around root zones prior to irrigation to improve pest resistance.'
+            },
+            '14-35-14': {
+                'npk': '14-35-14',
+                'dosage': '50–55 kg / acre',
+                'splits': '100% Basal at planting',
+                'guide': 'Incorporate into top 10-15 cm soil at planting for rapid root establishment and seedling emergence.'
+            },
+            '17-17-17': {
+                'npk': '17-17-17',
+                'dosage': '55–65 kg / acre',
+                'splits': '50% Basal + 50% mid-vegetative',
+                'guide': 'Universal balanced complex. Mix with soil followed immediately by light irrigation.'
+            },
+            '20-20': {
+                'npk': '20-20-0 + 13% S',
+                'dosage': '45–50 kg / acre',
+                'splits': '100% Basal or 2 equal splits',
+                'guide': 'Band placement 5 cm away from seedling rows. Sulphur content enriches oil percentage and protein synthesis.'
+            },
+            '28-28': {
+                'npk': '28-28-0',
+                'dosage': '40–45 kg / acre',
+                'splits': '50% Sowing + 50% Tillering stage',
+                'guide': 'High-energy 1:1 Nitrogen-Phosphate booster applied during active vegetative tillering.'
+            }
+        }
+
+        info = metadata.get(prediction, metadata['Urea'])
+
+        ml_log(f"🧪 Fertilizer Recommended for {crop_type}", f"Soil={soil_type}, Temp={temp}°C, Moist={moisture}% ➜ Output={prediction}")
         
         return jsonify({
             'Temperature': temp,
@@ -251,8 +321,15 @@ def predict_fertilizer():
             'Moisture': moisture,
             'Soil_Type': soil_type,
             'Crop_Type': crop_type,
+            'Nitrogen': n_val,
+            'Phosphorous': p_val,
+            'Potassium': k_val,
             'recommended_fertilizer': prediction,
-            'predicted_fertilizer': prediction
+            'predicted_fertilizer': prediction,
+            'npk_ratio': info['npk'],
+            'dosage': info['dosage'],
+            'splits': info['splits'],
+            'application_guide': info['guide']
         })
         
     except Exception as e:
@@ -506,194 +583,260 @@ def get_crop_calendar():
 
 
 # ---------------------------------------------------------
-# 5. ENDPOINT: Crop Rotation (Next 2 Seasons)
+# 5. ENDPOINT: Crop Rotation (3-Phase Comprehensive Engine)
 # ---------------------------------------------------------
 @app.route('/api/crop-rotation', methods=['POST'])
 def crop_rotation():
     try:
-        data = request.get_json()
-        current_crop = data.get('current_crop', 'Rice').lower().strip()
+        data = request.get_json() or {}
+        raw_crop = str(data.get('current_crop', 'Rice')).lower().strip()
+        season = str(data.get('season', 'Kharif')).strip()
+        soil = str(data.get('soil_type', 'Loamy')).strip()
+        irrigation = str(data.get('irrigation', 'Assured Irrigation')).strip()
         
-        rotation_db = {
-            'rice': {
-                'current_crop': 'Rice',
-                'current_season': 'Kharif (Monsoon Season)',
+        # 1. RICE
+        if 'rice' in raw_crop or 'paddy' in raw_crop:
+            suggestion = {
+                'current_crop': 'Rice (Paddy)',
+                'current_season': 'Kharif (Monsoon Puddled Field)',
+                'soil_profile': f"{soil} Soil with {irrigation}",
+                'rotation_title': 'Paddy ➔ Legume / Oilseed ➔ Summer Green Manure Rejuvenation',
+                'summary': 'Continuous wetland paddy puddling degrades soil structure and causes subsoil hardpan compaction. Rotating with deep-rooted legumes and winter oilseeds shatters the compacted plow pan, restores 45–60 kg/ha organic nitrogen, and halts aquatic weeds.',
                 'season_1': {
-                    'season_name': 'Season 1: Next Season (Rabi / Winter)',
-                    'recommended_crop': 'Chickpea / Lentils / Wheat',
-                    'timing': 'Sow in October - November',
-                    'benefit': 'Pulses fix 40-50 kg/ha atmospheric nitrogen naturally, restoring soil vitality exhausted by waterlogged paddy.',
-                    'soil_impact': 'Rhizobium bacterial nodules restore nitrogen balance & break aquatic weed cycles',
-                    'yield_boost': '+20% Higher Yield Next Season'
+                    'phase': 'Phase 1: Immediate Next Season (Rabi / Winter)',
+                    'recommended_crop': 'Chickpea (Gram) / Field Peas or Wheat (HD-3086) / Mustard',
+                    'sowing_window': 'October 25 – November 20 (Immediately following Paddy harvest)',
+                    'duration_days': '115 – 130 days',
+                    'water_need': '3 – 4 light irrigations (350–450 mm)',
+                    'agronomic_role': 'Rhizobium Legume Biological Nitrogen Fixation & Weed Suppression',
+                    'nitrogen_fixed': '45 – 55 kg/ha pure biological Nitrogen added to root zone',
+                    'action_plan': 'Direct drill seeds with zero-till happy seeder to utilize residual paddy soil moisture and avoid stubble burning.',
+                    'soil_impact': 'Penetrates wet-soil crust, balances soil C:N ratio, and dissolves fixed phosphates into bio-available forms.',
+                    'pest_break': 'Starves paddy stem borers (Scirpophaga incertulas) and breaks brown planthopper (BPH) overwintering cycles.',
+                    'yield_boost': '+22% higher grain yield compared to continuous rice-rice monocropping'
                 },
                 'season_2': {
-                    'season_name': 'Season 2: Following Season (Zaid / Summer)',
-                    'recommended_crop': 'Green Gram (Moong) / Sesame / Maize',
-                    'timing': 'Sow in March - April',
-                    'benefit': 'Fast-growing deep roots break the hardpan created by paddy puddling, improving soil aeration and water permeability.',
-                    'soil_impact': 'Builds organic humus, improves percolation by 35%, and halts insect pupal cycles in topsoil',
-                    'yield_boost': '+18% Long-Term Soil Fertility'
+                    'phase': 'Phase 2: Following Season (Zaid / Summer Catch Crop)',
+                    'recommended_crop': 'Green Gram (Moong PDM-139) or Cowpea (Lobia)',
+                    'sowing_window': 'March 15 – April 10 (Short 60-day window)',
+                    'duration_days': '60 – 65 days',
+                    'water_need': '2 – 3 light irrigations (200–250 mm)',
+                    'agronomic_role': 'Summer Soil Canopy Cover & Green Biomass Incorporation',
+                    'nitrogen_fixed': '30 – 40 kg/ha atmospheric nitrogen fixed',
+                    'action_plan': 'Harvest first 2 pod pickings for high-profit market sale, then incorporate green plant residue into soil 10 days before monsoon paddy transplanting.',
+                    'soil_impact': 'Adds 2.5 to 3.5 tons/acre of lush organic humus, increasing soil microbial biodiversity by 40%.',
+                    'pest_break': 'Exposes soil-dwelling root-knot nematode cysts to intense solarization during post-harvest tillage.',
+                    'yield_boost': '+18% reduction in basal urea requirement for subsequent Kharif crop'
                 },
-                'overall_benefits': {
-                    'urea_saved': 'Saves ₹1,800 - ₹2,400/acre on chemical nitrogen fertilizer',
-                    'pest_reduction': '65% drop in nematode & stem borer infestation',
-                    'soil_health_grade': 'Grade A+ (Rich Humus & High Microbial Count)'
+                'season_3': {
+                    'phase': 'Phase 3: Restored Kharif Cycle (Year 2 Cycle)',
+                    'recommended_crop': 'High-Yielding Rice / Maize or Soybean (Crop Diversification)',
+                    'sowing_window': 'June 15 – July 15',
+                    'agronomic_role': 'Harvesting the accumulated multi-season soil health dividends',
+                    'expected_results': 'Vigorous crop tillering, zero iron/zinc deficiency symptoms, and robust lodging resistance.'
+                },
+                'economic_benefits': {
+                    'fertilizer_savings': 'Saves ₹2,400 – ₹3,200 per acre (replaces 2 full bags of Urea & 1 bag of DAP)',
+                    'pest_expenditure_reduction': '45% lower insecticide cost due to disrupted pest host cycle',
+                    'net_profit_boost': '+28% higher annual net farmer income over rice-rice cycle',
+                    'soil_health_grade': 'Grade A+ (Rich Humus & Active Mycorrhizal Flora)'
                 }
-            },
-            'wheat': {
+            }
+        # 2. WHEAT
+        elif 'wheat' in raw_crop:
+            suggestion = {
                 'current_crop': 'Wheat',
-                'current_season': 'Rabi (Winter Season)',
+                'current_season': 'Rabi (Peak Winter Cereal)',
+                'soil_profile': f"{soil} Soil with {irrigation}",
+                'rotation_title': 'Wheat ➔ Summer Legume ➔ Kharif Maize / Soybean / Cotton',
+                'summary': 'Wheat is an exhaustive cereal crop that draws heavy Nitrogen and Phosphorus from the top 30 cm soil layer. Rotating with short-duration summer Moong followed by Kharif legumes stops Phalaris minor weed infestation and builds soil organic carbon.',
                 'season_1': {
-                    'season_name': 'Season 1: Next Season (Zaid / Summer)',
-                    'recommended_crop': 'Green Gram (Moong) / Cowpea (Chawli)',
-                    'timing': 'Sow in March - April (Post-Wheat Harvest)',
-                    'benefit': '60-day summer legume covers bare soil against extreme heat, prevents moisture evaporation, and fixes green nitrogen.',
-                    'soil_impact': 'Adds 2.5 tons/ha rich green biomass and cleanses cereal root-rot pathogens',
-                    'yield_boost': '+15% Nitrogen Enrichment'
+                    'phase': 'Phase 1: Immediate Next Season (Zaid / Summer)',
+                    'recommended_crop': 'Summer Mung Bean (Moong - SML-668 / Samrat) or Cowpea',
+                    'sowing_window': 'March 25 – April 20 (Immediately after wheat harvesting)',
+                    'duration_days': '60 – 65 days',
+                    'water_need': '3 light irrigations (250 mm)',
+                    'agronomic_role': 'Summer Solar Cover & Biological Nitrogen Enrichment',
+                    'nitrogen_fixed': '35 – 45 kg/ha active atmospheric Nitrogen',
+                    'action_plan': 'Broadcast or seed-drill inoculated seeds treated with Rhizobium and PSB bio-fertilizers. Mulch with wheat straw.',
+                    'soil_impact': 'Prevents summer soil baking, protects beneficial earthworms, and adds rich green manure upon plowing.',
+                    'pest_break': 'Breaks cereal cyst nematode life cycle and smothers noxious winter weed seeds (Phalaris minor).',
+                    'yield_boost': '+15% yield boost for subsequent Kharif crop'
                 },
                 'season_2': {
-                    'season_name': 'Season 2: Following Season (Kharif / Monsoon)',
-                    'recommended_crop': 'Maize / Soybean / Rice',
-                    'timing': 'Sow in June - July',
-                    'benefit': 'Heavy feeder crops thrive on the residual nitrogen fixed during summer, minimizing required synthetic urea.',
-                    'soil_impact': 'Maintains balanced macro-nutrient ratio and prevents subsoil compaction',
-                    'yield_boost': '+22% Harvest Yield Potential'
+                    'phase': 'Phase 2: Following Season (Kharif / Monsoon)',
+                    'recommended_crop': 'Maize (Hybrid DHM-117) / Soybean (JS-9560) or Cotton',
+                    'sowing_window': 'June 20 – July 15',
+                    'duration_days': '100 – 125 days',
+                    'water_need': 'Monsoon rainfall supported (450–600 mm)',
+                    'agronomic_role': 'Heavy Biomass Feeder Utilizing Summer Residual Nitrogen',
+                    'nitrogen_fixed': 'Consumes residual legume nitrogen, requiring 35% less chemical fertilizer',
+                    'action_plan': 'Plant on raised ridges or Broad Bed Furrows (BBF) to prevent waterlogging during heavy monsoon spells.',
+                    'soil_impact': 'Deep taproot system opens tight soil pore channels, allowing deep water infiltration.',
+                    'pest_break': 'Starves wheat foliar rust (Puccinia triticina) and root-rot fungal spores.',
+                    'yield_boost': '+20% higher Kharif crop vigor'
                 },
-                'overall_benefits': {
-                    'urea_saved': 'Saves 1 to 1.5 bags of Urea per acre',
-                    'pest_reduction': 'Breaks Phalaris minor (Gulli Danda) weed seed bank by 80%',
-                    'soil_health_grade': 'Grade A (Excellent C:N Ratio)'
+                'season_3': {
+                    'phase': 'Phase 3: Returning Rabi Cycle (Year 2)',
+                    'recommended_crop': 'Wheat / Mustard or Chickpea',
+                    'sowing_window': 'November 01 – November 25',
+                    'agronomic_role': 'Renewed high-yield cereal cycle in fertile soil bed',
+                    'expected_results': 'Eliminates herbicide resistance in weeds and produces thicker golden grain heads.'
+                },
+                'economic_benefits': {
+                    'fertilizer_savings': 'Saves 1.5 to 2.0 bags of Urea per acre (₹1,500 – ₹2,200/acre savings)',
+                    'pest_expenditure_reduction': '80% decline in herbicide cost for Phalaris minor control',
+                    'net_profit_boost': '+24% extra profit from bonus summer Moong harvest',
+                    'soil_health_grade': 'Grade A (Balanced C:N Ratio & Loamy Friability)'
                 }
-            },
-            'cotton': {
+            }
+        # 3. COTTON
+        elif 'cotton' in raw_crop:
+            suggestion = {
                 'current_crop': 'Cotton',
-                'current_season': 'Kharif (Monsoon / Cash Crop)',
+                'current_season': 'Kharif / Long Duration Cash Crop',
+                'soil_profile': f"{soil} Soil with {irrigation}",
+                'rotation_title': 'Cotton ➔ Rabi Mustard / Chickpea ➔ Summer Fodder / Green Manure',
+                'summary': 'Cotton remains in the field for 150–180 days and depletes deep soil moisture and potassium reserves while harbouring bollworm pupae. Rotating with bio-fumigating mustard or deep-nodulating chickpea clears soil pathogens and rejuvenates heavy soils.',
                 'season_1': {
-                    'season_name': 'Season 1: Next Season (Rabi / Winter)',
-                    'recommended_crop': 'Wheat / Chickpea / Mustard',
-                    'timing': 'Sow in November - December',
-                    'benefit': 'Deep-rooted oilseeds or pulses absorb leftover phosphorus and cleanse soil of cotton bollworm pupae.',
-                    'soil_impact': 'Mustard bio-fumigates soil pathogens while chickpea recovers subsoil potassium',
-                    'yield_boost': '+18% Nutrient Recovery'
+                    'phase': 'Phase 1: Immediate Next Season (Rabi / Winter)',
+                    'recommended_crop': 'Chickpea (Desi / Kabuli) or Mustard (Pusa Bold)',
+                    'sowing_window': 'November 15 – December 10 (Post 2nd/3rd Cotton picking)',
+                    'duration_days': '110 – 125 days',
+                    'water_need': '2 – 3 irrigations (300–400 mm)',
+                    'agronomic_role': 'Bio-Fumigation of Soil & Deep Subsoil Potassium Recycling',
+                    'nitrogen_fixed': '40 – 50 kg/ha Nitrogen fixed (if Chickpea) or Sulfur enriched (if Mustard)',
+                    'action_plan': 'Shred cotton stalks with rotavator to incorporate organic lignin into soil. Do not burn stalks.',
+                    'soil_impact': 'Mustard root glucosinolates act as a natural bio-fumigant against Fusarium wilt and root-rot fungi.',
+                    'pest_break': 'Disrupts the overwintering diapause of Pink Bollworm (Pectinophora gossypiella) and whitefly vectors.',
+                    'yield_boost': '+25% reduction in cotton root disease incidence'
                 },
                 'season_2': {
-                    'season_name': 'Season 2: Following Season (Summer / Kharif)',
-                    'recommended_crop': 'Sorghum (Jowar) / Pigeon Pea (Arhar)',
-                    'timing': 'Sow in June - July',
-                    'benefit': 'Adds massive organic root mass to heavy black cotton soils, loosening hard clumps and enhancing aerated drainage.',
-                    'soil_impact': 'Deep tap-root channels create natural percolation paths for rain water',
-                    'yield_boost': '+20% Improved Soil Structure'
+                    'phase': 'Phase 2: Following Season (Zaid / Summer)',
+                    'recommended_crop': 'Sesame (Til) / Sorghum (Jowar Fodder) or Dhaincha (Green Manure)',
+                    'sowing_window': 'March 20 – April 25',
+                    'duration_days': '65 – 75 days',
+                    'water_need': '2 irrigations (180–220 mm)',
+                    'agronomic_role': 'Organic Bulk Builder for Heavy Black Cotton Soils',
+                    'nitrogen_fixed': 'Ploughing Dhaincha adds 15–20 tons/ha green organic biomass',
+                    'action_plan': 'Plough down green manure crop 45 days after sowing at flowering stage prior to next monsoon planting.',
+                    'soil_impact': 'Increases heavy clay porosity, eliminates hardpan compaction, and enhances rain water percolation by 45%.',
+                    'pest_break': 'Cleanses soil of nematode eggs and soil-borne fungal spores.',
+                    'yield_boost': '+20% higher boll retention and fiber strength in next cotton crop'
                 },
-                'overall_benefits': {
-                    'urea_saved': 'Reduces chemical pesticide & fertilizer expenses by 30%',
-                    'pest_reduction': 'Eliminates pink bollworm and wilt fungi persistence',
-                    'soil_health_grade': 'Grade A+ (Optimal Regur Soil Porosity)'
+                'season_3': {
+                    'phase': 'Phase 3: Next Kharif Cash Crop (Year 2)',
+                    'recommended_crop': 'Soybean / Groundnut or Rotational Cotton',
+                    'sowing_window': 'June 15 – July 10',
+                    'agronomic_role': 'High-vigor pest-free vegetative emergence',
+                    'expected_results': 'Fast early canopy closure and 30% lower sucking pest pressure.'
+                },
+                'economic_benefits': {
+                    'fertilizer_savings': 'Saves ₹3,500/acre in chemical NPK and micronutrient sprays',
+                    'pest_expenditure_reduction': '60% drop in synthetic pyrethroid and pesticide sprays',
+                    'net_profit_boost': '+32% overall farm profit via extra rabi oilseed income',
+                    'soil_health_grade': 'Grade A+ (Superior Vertisol Porosity & Aeration)'
                 }
-            },
-            'potato': {
+            }
+        # 4. POTATO
+        elif 'potato' in raw_crop:
+            suggestion = {
                 'current_crop': 'Potato',
-                'current_season': 'Rabi (Autumn / Winter Tuber)',
+                'current_season': 'Rabi (Winter Tuber Crop)',
+                'soil_profile': f"{soil} Soil with {irrigation}",
+                'rotation_title': 'Potato ➔ Summer Green Gram / Cucurbits ➔ Kharif Rice / Maize / Bajra',
+                'summary': 'Potato fields receive high basal fertilizer doses. After harvest, 35–45% of these nutrients remain unabsorbed in the loose bed. Rotating with summer Moong or cucurbits extracts this residual fertilizer with zero extra cost, followed by Kharif grains to prevent bacterial scab and blight.',
                 'season_1': {
-                    'season_name': 'Season 1: Next Season (Zaid / Summer)',
-                    'recommended_crop': 'Green Gram (Moong) / Cucurbits / Vegetables',
-                    'timing': 'Sow in February - March (Post Potato Digging)',
-                    'benefit': 'Utilizes the heavy residual fertilizer remaining in potato beds and protects loosened soil from summer sun-bake.',
-                    'soil_impact': 'Converts unabsorbed phosphorus into plant-available bio-compounds',
-                    'yield_boost': '+16% High Cash Return'
+                    'phase': 'Phase 1: Immediate Next Season (Zaid / Summer)',
+                    'recommended_crop': 'Summer Mung Bean (Moong) / Watermelon / Cucumber (Cucurbits)',
+                    'sowing_window': 'February 15 – March 10 (Immediately after potato digging)',
+                    'duration_days': '60 – 75 days',
+                    'water_need': '3 – 4 light furrow irrigations (250–300 mm)',
+                    'agronomic_role': 'Residual Nutrient Scavenger & High-Value Cash Booster',
+                    'nitrogen_fixed': 'Requires 0 kg added fertilizer — feeds entirely on leftover potato bed nutrients',
+                    'action_plan': 'Directly plant into loosened potato furrows without extra deep tillage to save tractor fuel costs.',
+                    'soil_impact': 'Converts unabsorbed chemical phosphates into organic plant-available nutrients.',
+                    'pest_break': 'Intense summer solarization and tillage kills early/late blight (Phytophthora infestans) spores.',
+                    'yield_boost': '+100% bonus cash crop return with near-zero fertilizer cost'
                 },
                 'season_2': {
-                    'season_name': 'Season 2: Following Season (Kharif / Monsoon)',
-                    'recommended_crop': 'Rice / Maize / Pearl Millet (Bajra)',
-                    'timing': 'Sow in June - July',
-                    'benefit': 'Grain crops take advantage of friable, well-tilled soil bed and prevent early/late blight fungal spore recurrence.',
-                    'soil_impact': 'Flooding or aeration in grain phase suppresses potato scab bacteria',
-                    'yield_boost': '+24% Grain Productivity'
+                    'phase': 'Phase 2: Following Season (Kharif / Monsoon)',
+                    'recommended_crop': 'Paddy (Rice) or Maize / Pearl Millet (Bajra) or Soybean',
+                    'sowing_window': 'June 20 – July 15',
+                    'duration_days': '95 – 110 days',
+                    'water_need': 'Rainfall supported (500–650 mm)',
+                    'agronomic_role': 'Grain Rotational Phase Breaking Tuber Disease Cycles',
+                    'nitrogen_fixed': 'Flooding in rice phase or high aeration in maize suppresses potato scab bacteria',
+                    'action_plan': 'Maintain field drainage channels to prevent water stagnation in potato growing zones.',
+                    'soil_impact': 'Consolidates soil structure and balances electrical conductivity (EC).',
+                    'pest_break': 'Completely eliminates potato cyst nematodes (Globodera spp.) and soil grubs.',
+                    'yield_boost': '+22% higher grain yield on fertile residual bed'
                 },
-                'overall_benefits': {
-                    'urea_saved': 'Extracts 90% of leftover bed nutrients, saving ₹2,000/acre',
-                    'pest_reduction': 'Prevents soil-borne potato blight & cyst nematodes',
-                    'soil_health_grade': 'Grade A (Balanced Friable Texture)'
-                }
-            },
-            'maize': {
-                'current_crop': 'Maize',
-                'current_season': 'Kharif / Spring (Cereal Grain)',
-                'season_1': {
-                    'season_name': 'Season 1: Next Season (Rabi / Winter)',
-                    'recommended_crop': 'Mustard / Chickpea / Potato',
-                    'timing': 'Sow in October - November',
-                    'benefit': 'Mustard glucosinolates naturally fumigate soil against corn root worms, while chickpea replenishes nitrogen.',
-                    'soil_impact': 'Restores balanced N-P-K reserves depleted by high-yielding hybrid corn',
-                    'yield_boost': '+19% Next Season Vigor'
+                'season_3': {
+                    'phase': 'Phase 3: Next Rabi Potato Cycle (Year 2)',
+                    'recommended_crop': 'Seed Potato / Table Potato (Kufri Jyoti / Chipsona)',
+                    'sowing_window': 'October 15 – November 05',
+                    'agronomic_role': 'Disease-free potato production with premium grade tubers',
+                    'expected_results': 'Zero tuber skin blemishes, uniform grade-A tuber size, and high market value.'
                 },
-                'season_2': {
-                    'season_name': 'Season 2: Following Season (Zaid / Summer)',
-                    'recommended_crop': 'Groundnut / Soybean / Green Gram',
-                    'timing': 'Sow in March - April',
-                    'benefit': 'Leguminous oilseeds leave valuable organic mulch, preventing topsoil erosion and enriching microflora.',
-                    'soil_impact': 'Increases soil organic carbon and cation exchange capacity',
-                    'yield_boost': '+17% Multi-Crop Profitability'
-                },
-                'overall_benefits': {
-                    'urea_saved': 'Saves 40 kg Nitrogen per hectare naturally',
-                    'pest_reduction': '70% reduction in Fall Armyworm soil pupation',
-                    'soil_health_grade': 'Grade A (High Soil Organic Carbon)'
-                }
-            },
-            'sugarcane': {
-                'current_crop': 'Sugarcane',
-                'current_season': 'Annual Multi-Year Cash Crop',
-                'season_1': {
-                    'season_name': 'Season 1: Next Season (Post-Cane Ratoon Harvest)',
-                    'recommended_crop': 'Sunnhemp / Daincha / Cowpea (Green Manure)',
-                    'timing': 'Sow in March - April or June - July',
-                    'benefit': 'Fast-growing green manure ploughed into the soil restores 15-20 tons/ha organic matter exhausted by sugarcane.',
-                    'soil_impact': 'Breaks massive cane root matting, restoring soil microbial breathing',
-                    'yield_boost': '+25% Soil Organic Rejuvenation'
-                },
-                'season_2': {
-                    'season_name': 'Season 2: Following Season (Rabi / Winter)',
-                    'recommended_crop': 'Wheat / Mustard / Chickpea / Potato',
-                    'timing': 'Sow in October - November',
-                    'benefit': 'Rabi crops clean red-rot fungal spores and give quick financial returns before fresh cane cycle.',
-                    'soil_impact': 'Balances soil pH and releases immobilized micro-nutrients (Zinc & Iron)',
-                    'yield_boost': '+22% High Cash Recovery'
-                },
-                'overall_benefits': {
-                    'urea_saved': 'Replaces 4 bags of chemical fertilizer with organic green humus',
-                    'pest_reduction': 'Eliminates sugarcane root borer and red-rot fungus persistence',
-                    'soil_health_grade': 'Grade A+ (Completely Restored Soil Fertility)'
+                'economic_benefits': {
+                    'fertilizer_savings': 'Saves ₹3,800/acre by fully utilizing leftover potato fertilizers',
+                    'pest_expenditure_reduction': '70% drop in fungicide expenditure for blight control',
+                    'net_profit_boost': '+35% annual net farm profit via 3-crop intensive rotation',
+                    'soil_health_grade': 'Grade A+ (Highly Friable Silt-Loam Texture)'
                 }
             }
-        }
-        
-        suggestion = rotation_db.get(current_crop, {
-            'current_crop': current_crop.capitalize(),
-            'current_season': 'Current Growing Cycle',
-            'season_1': {
-                'season_name': 'Season 1: Next Season (Rabi / Winter)',
-                'recommended_crop': 'Legumes (Chickpea / Lentils / Green Gram)',
-                'timing': 'Sow in October - November',
-                'benefit': 'Restores nitrogen naturally into the soil, enriches humus, and prevents weed multiplication.',
-                'soil_impact': 'Natural biological nitrogen fixation with Rhizobium',
-                'yield_boost': '+18% Higher Yield Next Season'
-            },
-            'season_2': {
-                'season_name': 'Season 2: Following Season (Summer / Kharif)',
-                'recommended_crop': 'Oilseeds / Cover Crops (Mustard / Soybean / Sesame)',
-                'timing': 'Sow in March - April or June - July',
-                'benefit': 'Diversifies root depth zone, utilizing deeper soil nutrients and loosening hard soil crusts.',
-                'soil_impact': 'Improves water percolation and suppresses persistent fungal spores',
-                'yield_boost': '+15% Sustained Soil Health'
-            },
-            'overall_benefits': {
-                'urea_saved': 'Saves 30-40% expenditure on chemical urea',
-                'pest_reduction': '60% drop in crop-specific pest recurrence',
-                'soil_health_grade': 'Grade A (Balanced Soil Fertility)'
+        # 5. ALL OTHER CROPS / GENERAL
+        else:
+            clean_name = raw_crop.capitalize()
+            suggestion = {
+                'current_crop': clean_name,
+                'current_season': season,
+                'soil_profile': f"{soil} Soil with {irrigation}",
+                'rotation_title': f"{clean_name} ➔ Legume Restorative Phase ➔ Diversified Cash / Grain Crop",
+                'summary': f"Rotating {clean_name} with deep-rooted leguminous pulses and restorative green cover crops breaks soil pest monoculture, restores biological nitrogen fixation, and optimizes soil moisture retention.",
+                'season_1': {
+                    'phase': 'Phase 1: Immediate Next Season (Phase 1 Rotation)',
+                    'recommended_crop': 'Chickpea (Gram) / Lentil (Masoor) or Mustard (Pusa Bold)',
+                    'sowing_window': 'October 20 – November 20 (Rabi Window)' if 'kharif' in season.lower() else 'March 15 – April 15 (Zaid / Summer Window)',
+                    'duration_days': '65 – 110 days',
+                    'water_need': '2 – 3 light irrigations (250–350 mm)',
+                    'agronomic_role': 'Leguminous Nitrogen Replenishment & Soil De-Compaction',
+                    'nitrogen_fixed': '40 – 50 kg/ha active biological nitrogen added to topsoil',
+                    'action_plan': 'Treat seeds with Rhizobium and Trichoderma bio-inoculants prior to sowing.',
+                    'soil_impact': 'Re-establishes beneficial mycorrhizal root colonies and solubilizes bound phosphorus.',
+                    'pest_break': 'Disrupts crop-specific root grubs, wilt pathogens, and parasitic nematodes.',
+                    'yield_boost': '+20% higher yield in next season'
+                },
+                'season_2': {
+                    'phase': 'Phase 2: Following Season (Phase 2 Rotation)',
+                    'recommended_crop': 'Diversified Cereal / Cash Crop: Maize / Wheat / Soybean or Cotton',
+                    'sowing_window': 'June 15 – July 15 or November 01 – November 25',
+                    'duration_days': '100 – 125 days',
+                    'water_need': '3 – 5 irrigations (400–600 mm)',
+                    'agronomic_role': 'Nutrient-Heavy Feeder Capitalizing on Restored Soil Reserves',
+                    'nitrogen_fixed': 'Thrives on biological nitrogen with 35% less synthetic chemical urea',
+                    'action_plan': 'Adopt ridge-and-furrow planting to optimize root aeration and water drainage.',
+                    'soil_impact': 'Balances macro-nutrient ratios and increases soil organic matter.',
+                    'pest_break': 'Starves foliar pathogens and soil-borne fungal spore reservoirs.',
+                    'yield_boost': '+18% higher harvest output'
+                },
+                'season_3': {
+                    'phase': 'Phase 3: Sustainable Future Cycle (Year 2)',
+                    'recommended_crop': 'High-Value Horticultural or Sustainable Grain Cycle',
+                    'sowing_window': 'Optimal Seasonal Window',
+                    'agronomic_role': 'Long-term agro-ecological stability',
+                    'expected_results': 'Zero soil fatigue, resilient root depth, and maximum profit per acre.'
+                },
+                'economic_benefits': {
+                    'fertilizer_savings': 'Saves ₹2,200 – ₹3,000/acre in chemical fertilizers',
+                    'pest_expenditure_reduction': '50% reduction in chemical pesticide applications',
+                    'net_profit_boost': '+25% higher annual net returns',
+                    'soil_health_grade': 'Grade A (Balanced & Fertile Soil Biome)'
+                }
             }
-        })
-        
-        ml_log(f"🔄 Crop Rotation Advisory Computed", f"CurrentCrop={current_crop} ➜ NextSeason={suggestion['season_1']['recommended_crop']}")
+
+        ml_log(f"🔄 Crop Rotation Advisory Computed", f"CurrentCrop={raw_crop} ➜ Phase1={suggestion['season_1']['recommended_crop']}")
         return jsonify(suggestion)
         
     except Exception as e:
@@ -756,15 +899,16 @@ def predict_crop():
         else:
             climate_condition = "Moderate Climate"
             
-        # 5. Condense Rainfall (mm) into 3 distinct 'water_availability' styles
-        if rainfall < 500:
-            water_availability = "Low Water Availability (Dryland/Arid)"
-        elif rainfall <= 1500:
-            water_availability = "Moderate Water Availability (Rainfed)"
+        # 5. Condense Rainfall (mm) into 3 distinct 'water_availability' styles (Calibrated to 20-300mm dataset)
+        if rainfall < 60:
+            water_availability = "Low Water Availability (Dryland / Arid <60mm)"
+        elif rainfall <= 150:
+            water_availability = "Moderate Water Availability (Rainfed 60–150mm)"
         else:
-            water_availability = "High Water Availability (Heavy Monsoon/Flooded)"
+            water_availability = "High Water Availability (Heavy Monsoon / Wetland >150mm)"
                     
-        ml_log(f"🌾 Predicted Crop: {predicted_crop.capitalize()}", f"N={N}, P={P}, K={K}, pH={pH}, Temp={temp}°C, Hum={humidity}%, Rain={rainfall}mm ➜ Soil={soil_profile}, Climate={climate_condition}")
+        formatted_crop = predicted_crop.capitalize()
+        ml_log(f"🌾 Predicted Crop: {formatted_crop}", f"N={N}, P={P}, K={K}, pH={pH}, Temp={temp}°C, Hum={humidity}%, Rain={rainfall}mm ➜ Soil={soil_profile}, Climate={climate_condition}")
 
         return jsonify({
             'raw_inputs': {
@@ -776,7 +920,7 @@ def predict_crop():
                 'climate_condition': climate_condition,
                 'water_availability': water_availability
             },
-            'predicted_crop': predicted_crop.capitalize()
+            'predicted_crop': formatted_crop
         })
         
     except Exception as e:

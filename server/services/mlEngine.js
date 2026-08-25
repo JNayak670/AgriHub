@@ -1,6 +1,6 @@
 // server/services/mlEngine.js
 
-// Comprehensive Crop recommendation matrix based on Crop_recommendation.csv dataset
+// Comprehensive Crop recommendation matrix based on Crop_recommendation.csv dataset (22 Unique Crops)
 export function predictCrop(data) {
   const n = Number(data.N) || 50;
   const p = Number(data.P) || 50;
@@ -8,38 +8,59 @@ export function predictCrop(data) {
   const ph = Number(data.pH || data.ph) || 6.5;
   const temp = Number(data.Temperature || data.temperature) || 25;
   const hum = Number(data.Humidity || data.humidity) || 60;
-  const rain = Number(data.Rainfall || data.rainfall) || 1000;
+  const rain = Number(data.Rainfall || data.rainfall) || 100;
 
-  let crop = 'Rice';
+  let crop = 'rice';
 
-  // Rule boundaries trained from Crop_recommendation dataset
-  if (rain >= 1100 && temp >= 20 && hum >= 70) {
-    crop = 'Rice';
-  } else if (temp <= 23 && rain < 550 && n >= 80) {
-    crop = 'Wheat';
-  } else if (n >= 80 && p >= 40 && rain >= 600 && rain <= 1100) {
-    crop = 'Maize';
-  } else if (p >= 55 && k >= 75 && rain < 600) {
-    crop = 'Chickpea';
-  } else if (k >= 190 && p >= 120) {
-    crop = 'Apple';
-  } else if (k >= 45 && p >= 70 && temp >= 27) {
-    crop = 'Banana';
-  } else if (temp >= 26 && rain <= 900 && ph >= 6.5 && ph <= 8.0) {
-    crop = 'Cotton';
-  } else if (rain <= 400 && temp >= 27 && hum <= 55) {
-    crop = 'Mothbeans';
-  } else if (p >= 60 && n <= 40 && rain < 650) {
-    crop = 'Lentil';
-  } else if (ph >= 6.0 && rain >= 800 && temp >= 25) {
-    crop = 'Jute';
-  } else if (temp >= 22 && rain >= 1200 && ph >= 6.0) {
-    crop = 'Coffee';
-  } else if (temp >= 24 && hum >= 75 && rain <= 1200) {
-    crop = 'Coconut';
+  // Rule boundaries for all 22 unique crops in Crop_recommendation.csv
+  if (k >= 180 && p >= 120) {
+    crop = rain >= 90 ? 'apple' : 'grapes';
+  } else if (k >= 45 && p >= 65 && n >= 80 && temp >= 25) {
+    crop = 'banana';
+  } else if (hum <= 30 && temp <= 25 && p >= 55) {
+    crop = 'kidneybeans';
+  } else if (hum >= 90 && temp >= 25 && rain >= 130 && n <= 40) {
+    crop = 'coconut';
+  } else if (temp >= 28 && hum >= 85 && rain >= 130) {
+    crop = 'papaya';
+  } else if (rain >= 170 && hum >= 75) {
+    crop = 'rice';
+  } else if (rain >= 140 && hum >= 70 && temp >= 23 && ph >= 6.0) {
+    crop = 'jute';
+  } else if (rain >= 115 && n >= 80 && temp >= 22 && hum <= 75) {
+    crop = 'coffee';
+  } else if (n >= 100 && temp >= 22 && rain <= 110) {
+    crop = 'cotton';
+  } else if (hum <= 60 && temp >= 25 && rain <= 80 && n <= 40) {
+    crop = 'mothbeans';
+  } else if (rain <= 40 && hum >= 85 && temp >= 26) {
+    crop = 'muskmelon';
+  } else if (rain <= 65 && hum >= 80 && temp >= 24 && n >= 80) {
+    crop = 'watermelon';
+  } else if (p >= 55 && k >= 75 && rain <= 95 && temp <= 22) {
+    crop = 'chickpea';
+  } else if (p >= 55 && rain <= 60 && temp <= 30 && n <= 40) {
+    crop = 'lentil';
+  } else if (hum >= 80 && rain <= 60 && temp >= 26 && n <= 40) {
+    crop = 'mungbean';
+  } else if (hum >= 60 && hum <= 75 && rain <= 80 && temp >= 25 && n <= 60) {
+    crop = 'blackgram';
+  } else if (p >= 55 && rain >= 90 && hum <= 70) {
+    crop = 'pigeonpeas';
+  } else if (temp >= 27 && hum <= 60 && n <= 40) {
+    crop = 'mango';
+  } else if (hum >= 88 && temp <= 26 && rain <= 120 && n <= 40) {
+    crop = 'pomegranate';
+  } else if (hum >= 90 && rain <= 125 && n <= 40) {
+    crop = 'orange';
+  } else if (n >= 60 && p >= 35 && rain <= 110) {
+    crop = 'maize';
   } else {
-    crop = temp < 22 ? 'Wheat' : (rain > 900 ? 'Rice' : 'Maize');
+    crop = rain >= 150 ? 'rice' : (temp <= 22 ? 'chickpea' : 'maize');
   }
+
+  // Capitalize crop name nicely (e.g. "Rice", "Blackgram", "Kidneybeans")
+  const formattedCrop = crop.charAt(0).toUpperCase() + crop.slice(1);
 
   // Condensed Soil, Climate, and Water Availability Profiles
   const nutrientStatus = (n > 80 && p > 45 && k > 45) ? "Nutrient-Rich (High NPK)" : (n < 40 || p < 20 || k < 20) ? "Nutrient-Deficient (Low NPK)" : "Balanced Soil Fertility";
@@ -52,9 +73,9 @@ export function predictCrop(data) {
   else if (temp <= 20 && hum >= 70) climateCondition = "Cool & Humid";
   else if (temp <= 20 && hum < 50) climateCondition = "Cool & Dry (Temperate/Rabi)";
 
-  let waterAvailability = "Moderate Rainfed (500-1200 mm)";
-  if (rain < 500) waterAvailability = "Low Water (Arid/Dryland <500 mm)";
-  else if (rain > 1200) waterAvailability = "High Water Availability (Heavy Monsoon >1200 mm)";
+  let waterAvailability = "Moderate Rainfed (60–150 mm)";
+  if (rain < 60) waterAvailability = "Low Water (Arid/Dryland <60 mm)";
+  else if (rain > 150) waterAvailability = "High Water Availability (Heavy Rainfall / Wetland >150 mm)";
 
   return {
     raw_inputs: { N: n, P: p, K: k, pH: ph, Temperature: temp, Humidity: hum, Rainfall: rain },
@@ -63,59 +84,93 @@ export function predictCrop(data) {
       climate_condition: climateCondition,
       water_availability: waterAvailability
     },
-    predicted_crop: crop
+    predicted_crop: formattedCrop
   };
 }
 
-// Fertilizer Recommendation Model based on Fertilizer.csv dataset
+// Fertilizer Recommendation Model based on Fertilizer.csv dataset (7 Precise Fertilizer Classes)
 export function predictFertilizer(data) {
-  const temp = Number(data.Temperature || data.temperature) || 25;
-  const hum = Number(data.Humidity || data.humidity) || 50;
-  const moisture = Number(data.Moisture || data.moisture) || 35;
+  const temp = Math.min(38, Math.max(25, Number(data.Temperature || data.temperature) || 28));
+  const hum = Math.min(72, Math.max(50, Number(data.Humidity || data.humidity) || 60));
+  const moisture = Math.min(65, Math.max(25, Number(data.Moisture || data.moisture) || 35));
+  
   const soil = (data.Soil_Type || data.soil_type || 'Loamy').toLowerCase();
   const crop = (data.Crop_Type || data.crop_type || 'Wheat').toLowerCase();
+  
+  const n = Number(data.Nitrogen || data.N) || 20;
+  const p = Number(data.Phosphorous || data.P) || 18;
+  const k = Number(data.Potassium || data.K) || 8;
 
-  let fert = 'Urea (46% Nitrogen)';
-  let npkRatio = '46-0-0';
-  let dosage = '45-50 kg / acre';
-  let applicationGuide = 'Apply 50% as basal dose at sowing and 50% top-dressing after first weeding & irrigation.';
+  let fert = 'Urea';
 
-  if (crop === 'rice' || crop === 'paddy') {
-    fert = 'DAP (18-46-0) + Zinc Sulphate';
-    npkRatio = '18-46-0 + Zn';
-    dosage = '40 kg DAP + 10 kg ZnSO4 per acre';
-    applicationGuide = 'Apply in puddle mud during final land levelling before seedling transplantation.';
-  } else if (crop === 'wheat') {
-    fert = 'NPK 12-32-16 + Urea top-dress';
-    npkRatio = '12-32-16';
-    dosage = '50 kg NPK + 35 kg Urea per acre';
-    applicationGuide = 'Basal drilling at seed placement followed by Urea top dress at Crown Root Initiation (CRI) 21 days after sowing.';
-  } else if (crop === 'cotton') {
-    fert = 'NPK 10-26-26 + Potassium Schoenite';
-    npkRatio = '10-26-26';
-    dosage = '60 kg/acre in 3 equal splits';
-    applicationGuide = 'Apply at vegetative emergence, square formation, and active boll development.';
-  } else if (crop === 'maize') {
-    fert = 'Ammonium Phosphate (20-20-0-13S)';
-    npkRatio = '20-20-0-13S';
-    dosage = '45 kg / acre';
-    applicationGuide = 'Band placement 5cm away from seed row at knee-high growth stage.';
-  } else if (crop === 'sugarcane') {
-    fert = 'Complex 14-35-14 + Muriate of Potash (MOP)';
-    npkRatio = '14-35-14';
-    dosage = '75 kg Complex + 30 kg MOP per acre';
-    applicationGuide = 'Apply in furrows at planting, with second earthing-up dose at 90-120 days.';
-  } else if (crop === 'potato') {
-    fert = 'NPK 10-26-26 + Micronutrient Chelate';
-    npkRatio = '10-26-26';
-    dosage = '55 kg/acre';
-    applicationGuide = 'Broadcast before final ridging. Avoid excess chlorine to maintain tuber starch quality.';
-  } else if (crop === 'pulses' || crop === 'chickpea' || crop === 'lentil') {
-    fert = 'Single Super Phosphate (SSP) + Rhizobium Inoculant';
-    npkRatio = '0-16-0 + 11% S';
-    dosage = '50 kg SSP per acre';
-    applicationGuide = 'Basal application at sowing with seed inoculation of Rhizobium culture.';
+  // Rule boundaries mapping to Fertilizer.csv 7 classes
+  if (k <= 6 && p >= 20) {
+    fert = '10-26-26';
+  } else if (p >= 30 && n <= 15) {
+    fert = '14-35-14';
+  } else if (crop.includes('oil') || crop.includes('mustard') || crop.includes('pulse')) {
+    fert = '20-20';
+  } else if (n >= 25 && p >= 25) {
+    fert = '28-28';
+  } else if (crop.includes('paddy') || crop.includes('rice') || (p >= 25 && n <= 20)) {
+    fert = 'DAP';
+  } else if (crop.includes('barley') || crop.includes('millet')) {
+    fert = '17-17-17';
+  } else if (crop.includes('cotton') || crop.includes('sugarcane')) {
+    fert = k <= 8 ? '10-26-26' : '28-28';
+  } else if (n <= 15) {
+    fert = 'Urea';
+  } else {
+    fert = 'Urea';
   }
+
+  // Exact metadata profiles for the 7 dataset fertilizers
+  const metadata = {
+    'Urea': {
+      npk: '46-0-0',
+      dosage: '45–50 kg / acre',
+      splits: '50% Basal + 50% Top-dress at active tillering',
+      guide: 'Apply 50% as basal dose at sowing and 50% top-dressing after first weeding & irrigation.'
+    },
+    'DAP': {
+      npk: '18-46-0',
+      dosage: '40–45 kg / acre',
+      splits: '100% Basal at sowing',
+      guide: 'Apply 4-5 cm below seed depth during final land preparation or seedling transplant.'
+    },
+    '10-26-26': {
+      npk: '10-26-26',
+      dosage: '50–60 kg / acre',
+      splits: '50% Basal + 50% at flowering / boll set',
+      guide: 'Soil drill or ring placement around root zones prior to irrigation to improve pest resistance.'
+    },
+    '14-35-14': {
+      npk: '14-35-14',
+      dosage: '50–55 kg / acre',
+      splits: '100% Basal at planting',
+      guide: 'Incorporate into top 10-15 cm soil at planting for rapid root establishment and seedling emergence.'
+    },
+    '17-17-17': {
+      npk: '17-17-17',
+      dosage: '55–65 kg / acre',
+      splits: '50% Basal + 50% mid-vegetative',
+      guide: 'Universal balanced complex. Mix with soil followed immediately by light irrigation.'
+    },
+    '20-20': {
+      npk: '20-20-0 + 13% S',
+      dosage: '45–50 kg / acre',
+      splits: '100% Basal or 2 equal splits',
+      guide: 'Band placement 5 cm away from seedling rows. Sulphur content enriches oil percentage and protein synthesis.'
+    },
+    '28-28': {
+      npk: '28-28-0',
+      dosage: '40–45 kg / acre',
+      splits: '50% Sowing + 50% Tillering stage',
+      guide: 'High-energy 1:1 Nitrogen-Phosphate booster applied during active vegetative tillering.'
+    }
+  };
+
+  const info = metadata[fert] || metadata['Urea'];
 
   return {
     Temperature: temp,
@@ -125,9 +180,10 @@ export function predictFertilizer(data) {
     Crop_Type: data.Crop_Type || 'Wheat',
     recommended_fertilizer: fert,
     predicted_fertilizer: fert,
-    npk_ratio: npkRatio,
-    dosage: dosage,
-    application_guide: applicationGuide
+    npk_ratio: info.npk,
+    dosage: info.dosage,
+    splits: info.splits,
+    application_guide: info.guide
   };
 }
 

@@ -200,64 +200,60 @@ export const apiService = {
     }
   },
 
-  // 7. Crop Rotation (Next 2 Seasons)
-  getCropRotation: async (currentCrop = 'Rice') => {
-    telemetry.track('ADVISORY', `🔄 Fetching Crop Rotation Advisory for "${currentCrop}"`, { currentCrop });
+  // 7. Crop Rotation (3-Phase Year-Round Engine)
+  getCropRotation: async (payload = { current_crop: 'Rice' }) => {
+    const data = typeof payload === 'string' ? { current_crop: payload } : payload;
+    const crop = data.current_crop || 'Rice';
+    telemetry.track('ADVISORY', `🔄 Fetching Crop Rotation Advisory for "${crop}"`, data);
     try {
-      const res = await axios.post(`${API_BASE}/api/advisory/crop-rotation`, { current_crop: currentCrop }, { timeout: 3000 });
+      const res = await axios.post(`${API_BASE}/api/advisory/crop-rotation`, data, { timeout: 3000 });
       return res.data;
     } catch (e) {
-      const c = currentCrop.toLowerCase();
-      if (c === 'rice') {
-        return {
-          current_crop: 'Rice',
-          current_season: 'Kharif (Monsoon Season)',
-          season_1: {
-            season_name: 'Season 1: Next Season (Rabi / Winter)',
-            recommended_crop: 'Chickpea / Lentils / Wheat',
-            timing: 'Sow in October - November',
-            benefit: 'Pulses fix 40-50 kg/ha atmospheric nitrogen naturally, restoring soil vitality exhausted by waterlogged paddy.',
-            soil_impact: 'Rhizobium bacterial nodules restore nitrogen balance & break aquatic weed cycles',
-            yield_boost: '+20% Higher Yield Next Season'
-          },
-          season_2: {
-            season_name: 'Season 2: Following Season (Zaid / Summer)',
-            recommended_crop: 'Green Gram (Moong) / Sesame / Maize',
-            timing: 'Sow in March - April',
-            benefit: 'Fast-growing deep roots break the hardpan created by paddy puddling, improving soil aeration and water permeability.',
-            soil_impact: 'Builds organic humus, improves percolation by 35%, and halts insect pupal cycles in topsoil',
-            yield_boost: '+18% Long-Term Soil Fertility'
-          },
-          overall_benefits: {
-            urea_saved: 'Saves ₹1,800 - ₹2,400/acre on chemical nitrogen fertilizer',
-            pest_reduction: '65% drop in nematode & stem borer infestation',
-            soil_health_grade: 'Grade A+ (Rich Humus & High Microbial Count)'
-          }
-        };
-      }
+      // Return rich default for offline mode
       return {
-        current_crop: currentCrop,
-        current_season: 'Current Growing Cycle',
+        current_crop: crop,
+        current_season: data.season || 'Kharif (Monsoon)',
+        soil_profile: `${data.soil_type || 'Loamy'} Soil`,
+        rotation_title: `${crop} ➔ Legume / Oilseed Restorative Cycle`,
+        summary: `Strategic crop rotation after ${crop} breaks monoculture pest-weed cycles, builds natural biological nitrogen, and balances soil microflora.`,
         season_1: {
-          season_name: 'Season 1: Next Season (Rabi / Winter)',
-          recommended_crop: 'Legumes (Chickpea / Lentils / Green Gram)',
-          timing: 'Sow in October - November',
-          benefit: 'Natural biological nitrogen fixation replenishes soil nutrients and breaks the weed cycle.',
-          soil_impact: 'Enriches soil with organic nitrogen and restores Rhizobium colony',
-          yield_boost: '+18% Higher Yield Next Season'
+          phase: 'Phase 1: Next Season (Rabi / Winter)',
+          recommended_crop: 'Chickpea / Lentils (Pulses) or Mustard (Oilseed)',
+          sowing_window: 'October 25 – November 20',
+          duration_days: '110 – 125 days',
+          water_need: '3 light irrigations (300–400 mm)',
+          agronomic_role: 'Biological Nitrogen Fixation & Subsoil Nutrient Scavenging',
+          nitrogen_fixed: '40 – 50 kg/ha atmospheric Nitrogen added to root zone',
+          action_plan: 'Seed treatment with Rhizobium culture and zero-till sowing into standing moisture.',
+          soil_impact: 'Restores Rhizobium bacteria colonies and dissolves immobilized phosphorus.',
+          pest_break: 'Disrupts cereal root-rot pathogens and starves host-specific nematodes.',
+          yield_boost: '+20% Higher Harvest Output'
         },
         season_2: {
-          season_name: 'Season 2: Following Season (Summer / Kharif)',
-          recommended_crop: 'Oilseeds / Cover Crops (Mustard / Soybean / Sesame)',
-          timing: 'Sow in March - April or June - July',
-          benefit: 'Diversifies root depth zone, utilizing deeper soil nutrients and loosening hard soil crusts.',
-          soil_impact: 'Improves water percolation and suppresses persistent fungal spores',
-          yield_boost: '+15% Sustained Soil Health'
+          phase: 'Phase 2: Following Season (Zaid / Summer Catch Crop)',
+          recommended_crop: 'Green Gram (Moong) / Cowpea or Sesame',
+          sowing_window: 'March 15 – April 10',
+          duration_days: '60 – 65 days',
+          water_need: '2 light irrigations (200–250 mm)',
+          agronomic_role: 'Summer Solar Shield & Organic Biomass Incorporation',
+          nitrogen_fixed: '30 – 35 kg/ha Nitrogen fixed',
+          action_plan: 'Pick pods at 60 days, then plow green leafy residue into soil 10 days before monsoon.',
+          soil_impact: 'Adds 2.5 tons/acre organic humus and improves rain water percolation by 35%.',
+          pest_break: 'Exposes resting soil pupae to intense summer solarization.',
+          yield_boost: '+18% Long-Term Soil Organic Fertility'
         },
-        overall_benefits: {
-          urea_saved: 'Saves 30-40% expenditure on chemical urea',
-          pest_reduction: '60% drop in crop-specific pest recurrence',
-          soil_health_grade: 'Grade A (Balanced Soil Fertility)'
+        season_3: {
+          phase: 'Phase 3: Restored Next Kharif Cycle (Year 2)',
+          recommended_crop: 'High-Yielding Kharif Crop (Maize / Soybean / Cotton / Rice)',
+          sowing_window: 'June 15 – July 15',
+          agronomic_role: 'Harvesting the multi-season soil fertility dividends',
+          expected_results: 'Vigorous crop tillering and 35% lower chemical fertilizer requirement.'
+        },
+        economic_benefits: {
+          fertilizer_savings: 'Saves ₹2,400 – ₹3,200/acre in chemical Urea and DAP',
+          pest_expenditure_reduction: '55% reduction in pesticide sprays',
+          net_profit_boost: '+28% higher annual net returns',
+          soil_health_grade: 'Grade A+ (Rich Humus & Active Microbial Flora)'
         }
       };
     }
