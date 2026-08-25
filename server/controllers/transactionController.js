@@ -1,3 +1,5 @@
+import { logger } from '../services/logger.js';
+
 // In-memory transactions storage
 let inMemoryTransactions = [
   {
@@ -63,8 +65,10 @@ export const addTransaction = async (req, res) => {
       transactionDate: transactionDate || new Date().toISOString()
     };
     inMemoryTransactions.unshift(newTx);
+    logger.db('💰 Transaction Recorded', { id: newTx._id, type: newTx.type, category: newTx.category, amount: `₹${newTx.amount}` });
     return res.status(201).json({ success: true, data: newTx });
   } catch (error) {
+    logger.error('Add Transaction Error', error);
     res.status(500).json({ success: false, message: error.message });
   }
 };
@@ -79,8 +83,10 @@ export const getUserTransactions = async (req, res) => {
     if (results.length === 0) results = inMemoryTransactions;
     if (landId) results = results.filter(t => t.landId === landId);
 
+    logger.db('📊 Retrieved Transactions', { userId, count: results.length });
     return res.status(200).json({ success: true, count: results.length, data: results });
   } catch (error) {
+    logger.error('Get User Transactions Error', error);
     res.status(500).json({ success: false, message: error.message });
   }
 };
@@ -93,10 +99,13 @@ export const deleteTransaction = async (req, res) => {
     const prevLength = inMemoryTransactions.length;
     inMemoryTransactions = inMemoryTransactions.filter(t => t._id !== id);
     if (inMemoryTransactions.length < prevLength) {
+      logger.db('🗑️ Transaction Deleted', { id });
       return res.status(200).json({ success: true, message: 'Transaction deleted successfully' });
     }
+    logger.warn('TRANSACTION_NOT_FOUND', `Attempted delete on non-existent transaction ID: ${id}`);
     return res.status(404).json({ success: false, message: 'Transaction not found' });
   } catch (error) {
+    logger.error('Delete Transaction Error', error);
     res.status(500).json({ success: false, message: error.message });
   }
 };
@@ -116,15 +125,19 @@ export const getFinancialSummary = async (req, res) => {
       if (t.type === 'Expense') expense += Number(t.amount) || 0;
     });
 
+    const net = income - expense;
+    logger.db('📈 Financial Summary Computed', { totalIncome: `₹${income}`, totalExpense: `₹${expense}`, netBalance: `₹${net}` });
+
     return res.status(200).json({
       success: true,
       summary: {
         totalIncome: income,
         totalExpense: expense,
-        netBalance: income - expense
+        netBalance: net
       }
     });
   } catch (error) {
+    logger.error('Financial Summary Error', error);
     res.status(500).json({ success: false, message: error.message });
   }
 };

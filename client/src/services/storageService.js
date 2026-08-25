@@ -1,4 +1,5 @@
 // client/src/services/storageService.js
+import { telemetry } from './telemetry';
 
 const defaultLands = [
   {
@@ -130,6 +131,13 @@ export const storageService = {
     };
     items.unshift(newItem);
     saveCollection(key, items);
+    
+    telemetry.trackStorage(key, 'add', {
+      id: newItem._id,
+      title: newItem.plotName || newItem.category || 'Record',
+      details: newItem.amount ? `₹${newItem.amount} (${newItem.type})` : `${newItem.area || newItem.areaInAcres + ' Acres'}`
+    });
+    
     return Promise.resolve(newItem);
   },
 
@@ -140,6 +148,12 @@ export const storageService = {
     if (index !== -1) {
       items[index] = { ...items[index], ...updatedData };
       saveCollection(key, items);
+
+      telemetry.trackStorage(key, 'update', {
+        id,
+        updatedFields: Object.keys(updatedData)
+      });
+
       return Promise.resolve(items[index]);
     }
     return Promise.reject(new Error("Item not found"));
@@ -150,6 +164,9 @@ export const storageService = {
     let items = getCollection(key);
     items = items.filter((i) => i._id !== id);
     saveCollection(key, items);
+
+    telemetry.trackStorage(key, 'delete', { id });
+
     return Promise.resolve({ success: true });
   }
 };

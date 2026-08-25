@@ -12,6 +12,7 @@ import {
   Activity,
   AlertTriangle
 } from 'lucide-react';
+import { telemetry } from '../services/telemetry';
 
 // Comprehensive Plant Disease Diagnostic Database
 const diseaseDatabase = {
@@ -98,53 +99,53 @@ const diseaseDatabase = {
       '5. Apply foliar micronutrient spray (Zinc + Boron + Iron) to boost immunity in surrounding plants'
     ],
     preventions: [
-      'Install 40-mesh insect-proof nylon nets over nursery seedling beds',
-      'Plant 2-3 border rows of tall barrier crops like Maize or Sorghum',
-      'Use virus-resistant F1 hybrid varieties (e.g. Ty-resistant lines)'
+      'Use nylon mesh insect netting in nursery beds',
+      'Intercrop with tall border barrier crops like maize or sorghum',
+      'Destroy weed hosts that harbor vector populations'
     ]
   },
   bacterial_spot: {
     id: 'bacterial_spot',
-    title: 'Bacterial Leaf Spot / Canker',
-    pathogen: 'Bacterial Infection (Xanthomonas campestris)',
+    title: 'Bacterial Leaf Spot & Canker',
+    pathogen: 'Bacterial Pathogen (Xanthomonas campestris)',
     confidence: '91% • High Confidence',
     badgeColor: 'bg-[#ffc107] text-slate-900',
-    headerBg: 'bg-[#b03a2e]',
-    titleColor: 'text-[#b03a2e]',
-    subtext: 'Water-soaked small dark brown spots with translucent yellow borders and ragged leaf tears.',
+    headerBg: 'bg-[#8e44ad]',
+    titleColor: 'text-[#8e44ad]',
+    subtext: 'Water-soaked translucent angular spots turning dark brown with yellow chlorotic halos on foliage.',
     treatments: [
-      '1. Spray Streptocycline (Plantomycin @ 0.5g/L) mixed with Copper Oxychloride (2g/L)',
-      '2. Strictly avoid overhead irrigation and do not cultivate fields when foliage is wet with morning dew',
-      '3. Apply Kasugamycin 3% SL (1.5ml/L) for systemic bactericidal action',
-      '4. Prune lower infected leaves during dry sunny afternoons and dispose away from field',
-      '5. Disinfect pruning shears between plants using copper sulfate or bleach solution'
+      '1. Spray bactericide Streptocycline (0.5g / 10L water) combined with Copper Oxychloride (25g / 10L)',
+      '2. Discard and burn severely blistered leaves during dry afternoon periods',
+      '3. Avoid handling wet plants during early morning dew to avoid bacterial slime spreading',
+      '4. Apply Pseudomonas fluorescens (5g/L) as a protective bio-antagonist',
+      '5. Spray micronutrient Boron (1g/L) to fortify cell wall structural resistance'
     ],
     preventions: [
-      'Hot water seed treatment (50°C for 25 minutes) before nursery sowing',
-      'Maintain clean cultivation and plough under crop residues deeply after harvest',
-      'Ensure balanced soil potassium and avoid excess nitrogen fertilization'
+      'Treat seeds with hot water (50°C for 25 mins) or Streptocycline before sowing',
+      'Avoid high-pressure overhead irrigation that splashes bacterial ooze',
+      'Disinfect wooden stakes, trellises, and harvest crates'
     ]
   },
   healthy: {
     id: 'healthy',
-    title: 'Healthy Crop (No Disease Detected)',
-    pathogen: 'Optimal Physiological Health',
-    confidence: '98% • Optimal Health',
-    badgeColor: 'bg-[#28a745] text-white',
-    headerBg: 'bg-[#1e7e34]',
-    titleColor: 'text-[#1e7e34]',
-    subtext: 'No pathogenic lesions, fungal spots, or viral chlorosis detected. Foliage displays healthy chlorophyll pigmentation.',
+    title: 'Healthy Plant Foliage',
+    pathogen: 'None Detected • Optimal Plant Health',
+    confidence: '98% • Pristine Condition',
+    badgeColor: 'bg-emerald-400 text-emerald-950',
+    headerBg: 'bg-emerald-600',
+    titleColor: 'text-emerald-700',
+    subtext: 'Vibrant green coloration, intact cuticle membrane, and no visible fungal or viral damage.',
     treatments: [
-      '1. Maintain standard scheduled irrigation according to crop growth stage',
-      '2. Apply maintenance dose of seaweed extract (2ml/L) or humic acid for root vigor',
-      '3. Ensure balanced NPK fertilization matching the current seasonal requirements',
-      '4. Continue weekly visual scouting of leaf undersides for early pest emergence',
-      '5. Apply protective organic bio-stimulant (Panchagavya or Jeevamrutham @ 5%)'
+      '1. Maintain current balanced N-P-K nutrient feeding schedule',
+      '2. Continue regular moisture monitoring to prevent drought or waterlogging stress',
+      '3. Apply prophylactic neem oil (3ml/L) monthly to maintain natural insect repellence',
+      '4. Mulch root zone with organic straw to retain soil moisture and microbial flora',
+      '5. Inspect lower leaf undersides weekly for early warning signs of pests'
     ],
     preventions: [
-      'Maintain optimal soil pH (6.0 - 7.2) for maximum nutrient bioavailability',
-      'Ensure adequate organic mulch cover to conserve root moisture',
-      'Keep all field tools and farm equipment sanitized'
+      'Continue healthy soil management with organic compost',
+      'Ensure 6-8 hours of direct daily sunlight',
+      'Maintain regular drip irrigation scheduling'
     ]
   }
 };
@@ -272,6 +273,7 @@ export default function PlantDisease() {
       setImagePreview(url);
       setSelectedImage(file);
       setAnalyzed(false);
+      telemetry.trackAction('Plant Image Selected for Analysis', { fileName: file.name, sizeBytes: file.size });
     }
   };
 
@@ -281,6 +283,7 @@ export default function PlantDisease() {
     setSelectedImage(sample.diseaseKey);
     setActiveDiseaseKey(sample.diseaseKey);
     setAnalyzed(false);
+    telemetry.trackAction('Plant Disease Sample Selected', { sample: sample.name, diseaseKey: sample.diseaseKey });
   };
 
   const handleAnalyze = () => {
@@ -294,6 +297,7 @@ export default function PlantDisease() {
       chosenDisease = sample.diseaseKey;
     }
 
+    telemetry.track('DISEASE_SCAN', '🍀 Plant Disease Scan Initiated', { fileName: fileName || 'sample.jpg' });
     setAnalyzing(true);
     
     setTimeout(() => {
@@ -302,9 +306,17 @@ export default function PlantDisease() {
         img.src = imagePreview;
         chosenDisease = diagnoseImage(img, fileName);
       }
-      setActiveDiseaseKey(chosenDisease || 'blight');
+      const finalKey = chosenDisease || 'blight';
+      setActiveDiseaseKey(finalKey);
       setAnalyzing(false);
       setAnalyzed(true);
+
+      const resultObj = diseaseDatabase[finalKey] || diseaseDatabase['blight'];
+      telemetry.track('DISEASE_RESULT', `🩺 Diagnosis Complete: "${resultObj.title}"`, {
+        disease: resultObj.title,
+        pathogen: resultObj.pathogen,
+        confidence: resultObj.confidence
+      });
     }, 750);
   };
 
@@ -315,6 +327,7 @@ export default function PlantDisease() {
     setActiveDiseaseKey(null);
     setAnalyzed(false);
     if (fileInputRef.current) fileInputRef.current.value = '';
+    telemetry.trackAction('Plant Disease Diagnostic Reset');
   };
 
   const currentResult = diseaseDatabase[activeDiseaseKey || 'blight'];

@@ -14,12 +14,14 @@ import FinanceDashboard from './components/FinanceDashboard';
 import GovernmentSchemes from './components/GovernmentSchemes';
 import PlantDisease from './components/PlantDisease';
 import { apiService } from './services/apiService';
+import { telemetry } from './services/telemetry';
 
 function App() {
   const [activeTab, setActiveTab] = useState('home');
   const [systemStatus, setSystemStatus] = useState('Active • Kisan AI Ready');
 
   useEffect(() => {
+    telemetry.track('APP_INIT', '🚀 AgriHub Kisan Portal Initialized', { activeView: 'home' });
     apiService.checkHealth().then(res => {
       if (res.status === 'online') {
         setSystemStatus('Active • Kisan AI Ready');
@@ -30,8 +32,10 @@ function App() {
   }, []);
 
   const handleNavigate = (tabId) => {
+    const fromTab = activeTab;
     setActiveTab(tabId);
     window.scrollTo({ top: 0, behavior: 'smooth' });
+    telemetry.trackNavigation(tabId, fromTab);
   };
 
   const navItems = [

@@ -1,3 +1,5 @@
+import { logger } from '../services/logger.js';
+
 // In-memory lands storage
 let inMemoryLands = [
   {
@@ -54,8 +56,10 @@ export const createLand = async (req, res) => {
       createdAt: new Date().toISOString()
     };
     inMemoryLands.unshift(newLand);
+    logger.db('🚜 Land Parcel Created', { id: newLand._id, name: newLand.plotName, area: newLand.area, soil: newLand.soilType });
     return res.status(201).json({ success: true, data: newLand });
   } catch (error) {
+    logger.error('Create Land Error', error);
     res.status(500).json({ success: false, message: error.message });
   }
 };
@@ -66,8 +70,10 @@ export const getUserLands = async (req, res) => {
     const { userId } = req.params;
     const filtered = inMemoryLands.filter(l => l.userId === userId || userId === 'all' || !userId);
     const data = filtered.length > 0 ? filtered : inMemoryLands;
+    logger.db('📍 Retrieved Land Parcels', { userId, count: data.length });
     return res.status(200).json({ success: true, count: data.length, data });
   } catch (error) {
+    logger.error('Get User Lands Error', error);
     res.status(500).json({ success: false, message: error.message });
   }
 };
@@ -79,10 +85,13 @@ export const updateLand = async (req, res) => {
     const index = inMemoryLands.findIndex(l => l._id === id);
     if (index !== -1) {
       inMemoryLands[index] = { ...inMemoryLands[index], ...req.body };
+      logger.db('📝 Land Parcel Updated', { id, updatedFields: Object.keys(req.body) });
       return res.status(200).json({ success: true, data: inMemoryLands[index] });
     }
+    logger.warn('LAND_NOT_FOUND', `Attempted update on non-existent land ID: ${id}`);
     return res.status(404).json({ success: false, message: 'Land not found' });
   } catch (error) {
+    logger.error('Update Land Error', error);
     res.status(500).json({ success: false, message: error.message });
   }
 };
@@ -94,10 +103,13 @@ export const deleteLand = async (req, res) => {
     const prevLength = inMemoryLands.length;
     inMemoryLands = inMemoryLands.filter(l => l._id !== id);
     if (inMemoryLands.length < prevLength) {
+      logger.db('🗑️ Land Parcel Deleted', { id });
       return res.status(200).json({ success: true, message: 'Land deleted successfully' });
     }
+    logger.warn('LAND_NOT_FOUND', `Attempted delete on non-existent land ID: ${id}`);
     return res.status(404).json({ success: false, message: 'Land not found' });
   } catch (error) {
+    logger.error('Delete Land Error', error);
     res.status(500).json({ success: false, message: error.message });
   }
 };

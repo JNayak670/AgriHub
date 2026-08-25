@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { telemetry } from './telemetry';
 
 const API_BASE = 'http://localhost:5000';
 
@@ -7,21 +8,25 @@ export const apiService = {
   checkHealth: async () => {
     try {
       const res = await axios.get(`${API_BASE}/api/health`, { timeout: 2000 });
+      telemetry.track('HEALTH', '💓 Core API Health Check (Online)', { status: res.data?.status });
       return res.data;
     } catch {
+      telemetry.track('HEALTH', '⚠️ Core API Health Check (Offline / Local Mode)', { status: 'offline' });
       return { status: 'offline', localMode: true };
     }
   },
 
   // 2. Weather
   getWeather: async (city = 'Pune') => {
+    telemetry.track('WEATHER_QUERY', `⛅ Weather Search: "${city}"`, { city });
     try {
       const res = await axios.get(`${API_BASE}/api/weather?city=${encodeURIComponent(city)}`, { timeout: 3000 });
+      telemetry.track('WEATHER_RESULT', `🌤️ Weather Loaded: ${city} (${res.data?.data?.temp}°C, ${res.data?.data?.condition})`, res.data?.data);
       return res.data;
     } catch (e) {
       // Local smart weather generator
       const cleanCity = city.charAt(0).toUpperCase() + city.slice(1);
-      return {
+      const fallbackResult = {
         success: true,
         data: {
           city: cleanCity || 'Pune',
@@ -37,13 +42,17 @@ export const apiService = {
           ]
         }
       };
+      telemetry.track('WEATHER_RESULT', `⛅ Weather Fallback Loaded for "${cleanCity}"`, fallbackResult.data);
+      return fallbackResult;
     }
   },
 
   // 3. AI Crop Recommendation
   recommendCrop: async (payload) => {
+    telemetry.track('AI_PREDICTION', '🌾 Submitting Crop Recommendation Query', payload);
     try {
       const res = await axios.post(`${API_BASE}/predict/crop`, payload, { timeout: 3000 });
+      telemetry.track('AI_PREDICTION_SUCCESS', `✅ Predicted Crop: "${res.data?.predicted_crop}"`, { crop: res.data?.predicted_crop });
       return res.data;
     } catch (e) {
       const { N, P, K, pH, Temperature, Humidity, Rainfall } = payload;
@@ -68,7 +77,7 @@ export const apiService = {
       const climate_condition = (temp >= 30 && hum >= 70) ? "Hot & Humid" : (temp >= 30) ? "Hot & Dry" : (temp <= 20) ? "Cool & Crisp" : "Moderate Agro-Climate";
       const water_availability = rain < 500 ? "Low Water (Arid / Dryland)" : rain <= 1500 ? "Moderate Water (Rainfed)" : "High Water (Monsoon Flooded)";
 
-      return {
+      const fallbackResult = {
         raw_inputs: payload,
         condensed_profiles: {
           soil_profile,
@@ -77,13 +86,18 @@ export const apiService = {
         },
         predicted_crop: crop
       };
+      telemetry.track('AI_PREDICTION_SUCCESS', `✅ Predicted Crop (Local Engine): "${crop}"`, { crop });
+      return fallbackResult;
     }
   },
 
   // 4. Fertilizer Recommendation
   recommendFertilizer: async (payload) => {
+    telemetry.track('AI_PREDICTION', `🧪 Submitting Fertilizer Query for "${payload.Crop_Type || 'Crop'}"`, payload);
     try {
       const res = await axios.post(`${API_BASE}/predict/fertilizer`, payload, { timeout: 3000 });
+      const fert = res.data?.recommended_fertilizer || res.data?.predicted_fertilizer;
+      telemetry.track('AI_PREDICTION_SUCCESS', `✅ Recommended Fertilizer: "${fert}"`, { fertilizer: fert });
       return res.data;
     } catch (e) {
       const crop = (payload.Crop_Type || 'Wheat').toLowerCase();
@@ -114,6 +128,7 @@ export const apiService = {
         guide = 'Band placement 5cm away from seed row.';
       }
 
+      telemetry.track('AI_PREDICTION_SUCCESS', `✅ Recommended Fertilizer (Local Engine): "${fert}"`, { fertilizer: fert });
       return {
         ...payload,
         recommended_fertilizer: fert,
@@ -126,8 +141,10 @@ export const apiService = {
 
   // 5. Crop Yield Calculation
   calculateYield: async (payload) => {
+    telemetry.track('AI_PREDICTION', `💰 Calculating Yield & Income for "${payload.crop_type}" (${payload.area} ha)`, payload);
     try {
       const res = await axios.post(`${API_BASE}/predict/yield`, payload, { timeout: 3000 });
+      telemetry.track('AI_PREDICTION_SUCCESS', `✅ Yield Computed: ${res.data?.total_yield}`, res.data);
       return res.data;
     } catch (e) {
       const crop = (payload.crop_type || 'Rice').toLowerCase();
@@ -145,7 +162,7 @@ export const apiService = {
       const quintals = totalYieldTons * 10;
       const estimatedValue = Math.round(quintals * b.msp);
 
-      return {
+      const localResult = {
         state_name: payload.state_name || 'West Bengal',
         season: payload.season || 'Kharif',
         crop_type: crop.charAt(0).toUpperCase() + crop.slice(1),
@@ -156,11 +173,14 @@ export const apiService = {
         estimated_market_value: estimatedValue,
         productivity_tier: b.yield >= 4.0 ? 'High Productivity' : 'Standard Productivity'
       };
+      telemetry.track('AI_PREDICTION_SUCCESS', `✅ Yield Computed (Local Engine): ${totalYieldTons} tons`, localResult);
+      return localResult;
     }
   },
 
   // 6. Crop Calendar
   getCropCalendar: async (region = 'South India', crop = 'Rice') => {
+    telemetry.track('ADVISORY', `🗓️ Fetching Crop Calendar: "${crop}" in "${region}"`, { crop, region });
     try {
       const res = await axios.get(`${API_BASE}/api/advisory/crop-calendar?region=${encodeURIComponent(region)}&crop=${encodeURIComponent(crop)}`, { timeout: 3000 });
       return res.data;
@@ -182,6 +202,7 @@ export const apiService = {
 
   // 7. Crop Rotation (Next 2 Seasons)
   getCropRotation: async (currentCrop = 'Rice') => {
+    telemetry.track('ADVISORY', `🔄 Fetching Crop Rotation Advisory for "${currentCrop}"`, { currentCrop });
     try {
       const res = await axios.post(`${API_BASE}/api/advisory/crop-rotation`, { current_crop: currentCrop }, { timeout: 3000 });
       return res.data;
@@ -244,6 +265,7 @@ export const apiService = {
 
   // 8. Land Preparation Guide
   getLandPreparation: async (soilType = 'Clay', targetCrop = 'Rice') => {
+    telemetry.track('ADVISORY', `🚜 Fetching Land Preparation for Crop: "${targetCrop}", Soil: "${soilType}"`, { soilType, targetCrop });
     try {
       const res = await axios.post(`${API_BASE}/api/advisory/land-preparation`, { soil_type: soilType, target_crop: targetCrop }, { timeout: 3000 });
       return res.data;
@@ -263,8 +285,10 @@ export const apiService = {
 
   // 9. Quick Predictor Modal
   runPlotPrediction: async (payload) => {
+    telemetry.track('AI_PREDICTION', '⚡ Running Quick Plot AI Recommendation', payload);
     try {
       const res = await axios.post(`${API_BASE}/api/prediction/recommend`, payload, { timeout: 3500 });
+      telemetry.track('AI_PREDICTION_SUCCESS', `✅ Quick Predictor Result: "${res.data?.recommendedCrop}"`, res.data);
       return res.data;
     } catch (e) {
       // Smart offline calculation
@@ -276,7 +300,7 @@ export const apiService = {
       else if (n > 60) rec = 'Wheat';
       else rec = 'Maize';
 
-      return {
+      const localRes = {
         success: true,
         recommendedCrop: rec,
         liveWeatherUsed: {
@@ -285,6 +309,8 @@ export const apiService = {
         },
         message: 'Prediction generated via Agro-Intelligence engine'
       };
+      telemetry.track('AI_PREDICTION_SUCCESS', `✅ Quick Predictor Result (Local Engine): "${rec}"`, localRes);
+      return localRes;
     }
   }
 };

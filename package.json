@@ -1,0 +1,18 @@
+{
+  "name": "agrihub-platform",
+  "version": "1.0.0",
+  "private": true,
+  "description": "AgriHub - Unified Kisan Agriculture Intelligence Platform with Multi-Tier Terminal Telemetry",
+  "scripts": {
+    "dev": "npx -y concurrently -k -c \"cyan.bold,green.bold,magenta.bold\" -n \"FRONTEND,BACKEND,ML_SERVICE\" \"npm run dev --prefix client\" \"npm run dev --prefix server\" \"python -X utf8 ml_service/app.py\"",
+    "start": "npx -y concurrently -k -c \"cyan.bold,green.bold,magenta.bold\" -n \"FRONTEND,BACKEND,ML_SERVICE\" \"npm run dev --prefix client\" \"npm run dev --prefix server\" \"python -X utf8 ml_service/app.py\"",
+    "dev:client": "npm run dev --prefix client",
+    "dev:server": "npm run dev --prefix server",
+    "dev:ml": "python -X utf8 ml_service/app.py",
+    "dev:streamlit": "streamlit run ml_service/disease_app.py",
+    "install:all": "npm install --prefix client && npm install --prefix server"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}

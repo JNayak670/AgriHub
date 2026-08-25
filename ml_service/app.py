@@ -1,12 +1,75 @@
+import sys
+import os
+import time
+import warnings
+from datetime import datetime
+
+# Filter benign Scikit-Learn UserWarnings
+warnings.filterwarnings('ignore', category=UserWarning)
+
+# Ensure Windows terminal standard output handles UTF-8 emojis without charmap encoding errors
+if hasattr(sys.stdout, 'reconfigure'):
+    try:
+        sys.stdout.reconfigure(encoding='utf-8', errors='replace')
+    except Exception:
+        pass
+if hasattr(sys.stderr, 'reconfigure'):
+    try:
+        sys.stderr.reconfigure(encoding='utf-8', errors='replace')
+    except Exception:
+        pass
+
 from flask import Flask, request, jsonify
 from flask_cors import CORS
 import pandas as pd
 from sklearn.tree import DecisionTreeClassifier
 from sklearn.preprocessing import LabelEncoder
-import os
+
+# ANSI Color Codes for ML Service Terminal
+C_RESET = '\033[0m'
+C_BOLD = '\033[1m'
+C_DIM = '\033[2m'
+C_MAGENTA = '\033[35m'
+C_BG_MAGENTA = '\033[45m\033[97m\033[1m'
+C_GREEN = '\033[32m'
+C_YELLOW = '\033[33m'
+C_CYAN = '\033[36m'
+C_RED = '\033[31m'
+C_GRAY = '\033[90m'
+
+def ml_log(action, details=""):
+    try:
+        t = datetime.now().strftime("%H:%M:%S.%f")[:-3]
+        details_str = f" {C_DIM}➜ {details}{C_RESET}" if details else ""
+        print(f"{C_BG_MAGENTA} ML_SERVICE {C_RESET} {C_GRAY}{t}{C_RESET} {C_MAGENTA}{C_BOLD}{action}{C_RESET}{details_str}", flush=True)
+    except Exception:
+        try:
+            # Safe ASCII fallback for constrained legacy consoles
+            safe_action = str(action).encode('ascii', errors='ignore').decode('ascii')
+            safe_details = str(details).encode('ascii', errors='ignore').decode('ascii')
+            print(f"[ML_SERVICE] {safe_action} {safe_details}", flush=True)
+        except Exception:
+            pass
 
 app = Flask(__name__)
 CORS(app)
+
+@app.before_request
+def start_timer():
+    request._start_time = time.time()
+
+@app.after_request
+def log_request(response):
+    if hasattr(request, '_start_time'):
+        duration_ms = round((time.time() - request._start_time) * 1000, 2)
+    else:
+        duration_ms = 0.0
+    status_code = response.status_code
+    status_color = C_GREEN if status_code < 400 else (C_YELLOW if status_code < 500 else C_RED)
+    t = datetime.now().strftime("%H:%M:%S.%f")[:-3]
+    method_color = C_CYAN if request.method == 'GET' else C_GREEN
+    print(f"{C_BG_MAGENTA} ML_REQ {C_RESET} {C_GRAY}{t}{C_RESET} {method_color}{request.method}{C_RESET} {request.path} -> {status_color}{status_code}{C_RESET} {C_DIM}({duration_ms}ms){C_RESET}", flush=True)
+    return response
 
 CROP_ICONS = {
     "wheat": "🌾 Wheat",
@@ -41,15 +104,14 @@ try:
     X = df[['Temperature', 'Humidity', 'Moisture', 'Soil_Type_Encoded', 'Crop_Type_Encoded']]
     y = df['Fertilizer_Name']
 
-    
     # 4. Train the Decision Tree Classifier
     fert_model = DecisionTreeClassifier()
     fert_model.fit(X, y)
     FERT_MODEL_AVAILABLE = True
-    print("Fertilizer model trained successfully from CSV!")
+    ml_log("📊 Fertilizer Model Trained Successfully", f"Samples={len(df)}, Classes={len(df['Fertilizer_Name'].unique())}")
     
 except Exception as e:
-    print(f"Warning: Could not load or train fertilizer model from CSV. Error: {e}")
+    ml_log(f"⚠️ Warning: Could not load fertilizer model", str(e))
 
 
 # ---------------------------------------------------------
@@ -76,6 +138,8 @@ def predict_yield():
         
         base_yield_per_ha = yield_benchmarks.get(crop, 3.0)
         total_yield = base_yield_per_ha * area
+
+        ml_log(f"💰 Calculated Yield: {crop.capitalize()}", f"Area={area} ha, State={state}, Season={season} ➜ Total={round(total_yield, 2)} tons")
         
         return jsonify({
             'state_name': state,
@@ -87,8 +151,10 @@ def predict_yield():
         })
         
     except ValueError:
+        ml_log("⚠️ Yield Error", "Invalid area provided")
         return jsonify({"error": "Area must be a valid number."}), 400
     except Exception as e:
+        ml_log("❌ Yield Exception", str(e))
         return jsonify({"error": str(e)}), 500
 
 
@@ -103,7 +169,6 @@ try:
     crop_df = pd.read_csv(crop_csv_path)
     
     # Define Features (X) and Target (y)
-    # Ensure these column names match your CSV exactly (often they are lowercase)
     X_crop = crop_df[['N', 'P', 'K', 'temperature', 'humidity', 'ph', 'rainfall']]
     y_crop = crop_df['label']
     
@@ -112,10 +177,10 @@ try:
     crop_model.fit(X_crop, y_crop)
     
     CROP_MODEL_AVAILABLE = True
-    print("Crop recommendation model trained successfully from CSV!")
+    ml_log("🌾 Crop Recommendation Model Trained", f"Dataset={len(crop_df)} rows, Unique Crops={len(crop_df['label'].unique())}")
     
 except Exception as e:
-    print(f"Warning: Could not load or train crop model from CSV. Error: {e}")
+    ml_log("⚠️ Warning: Could not train crop model", str(e))
 
 # ---------------------------------------------------------
 # 3. ENDPOINT: Fertilizer Prediction
@@ -123,25 +188,62 @@ except Exception as e:
 @app.route('/predict/fertilizer', methods=['POST'])
 def predict_fertilizer():
     if not FERT_MODEL_AVAILABLE:
+        ml_log("❌ Fertilizer Prediction Failed", "Model not loaded")
         return jsonify({"error": "Fertilizer model is not available. Please check fertilizer.csv"}), 500
         
     try:
-        data = request.get_json()
+        data = request.get_json() or {}
         
-        temp = float(data.get('Temperature', 25.0))
-        humidity = float(data.get('Humidity', 50.0))
-        moisture = float(data.get('Moisture', 30.0))
-        soil_type = data.get('Soil_Type', '').capitalize()
-        crop_type = data.get('Crop_Type', '').capitalize()
+        temp = float(data.get('Temperature', data.get('temp', 25.0)))
+        humidity = float(data.get('Humidity', data.get('humidity', 50.0)))
+        moisture = float(data.get('Moisture', data.get('moisture', 30.0)))
+        
+        raw_soil = str(data.get('Soil_Type', data.get('soil_type', 'Loamy'))).strip().lower()
+        raw_crop = str(data.get('Crop_Type', data.get('crop_type', 'Wheat'))).strip().lower()
+        
+        # Soil Alias Normalizer
+        soil_map = {
+            'clay': 'Clayey', 'clayey': 'Clayey',
+            'loam': 'Loamy', 'loamy': 'Loamy',
+            'sand': 'Sandy', 'sandy': 'Sandy',
+            'black': 'Black', 'black soil': 'Black',
+            'red': 'Red', 'red soil': 'Red', 'alluvial': 'Loamy'
+        }
+        soil_type = soil_map.get(raw_soil, 'Loamy')
+
+        # Crop Alias Normalizer
+        crop_map = {
+            'rice': 'Paddy', 'paddy': 'Paddy',
+            'wheat': 'Wheat',
+            'cotton': 'Cotton',
+            'maize': 'Maize', 'corn': 'Maize',
+            'sugarcane': 'Sugarcane',
+            'pulses': 'Pulses', 'lentil': 'Pulses', 'chickpea': 'Pulses', 'beans': 'Pulses',
+            'groundnut': 'Ground Nuts', 'ground nuts': 'Ground Nuts', 'peanut': 'Ground Nuts',
+            'tobacco': 'Tobacco',
+            'barley': 'Barley',
+            'millets': 'Millets', 'millet': 'Millets',
+            'oil seeds': 'Oil seeds', 'oilseed': 'Oil seeds', 'mustard': 'Oil seeds', 'soybean': 'Oil seeds'
+        }
+        crop_type = crop_map.get(raw_crop, 'Wheat')
         
         try:
             soil_encoded = le_soil.transform([soil_type])[0]
+        except Exception:
+            soil_encoded = 0
+
+        try:
             crop_encoded = le_crop.transform([crop_type])[0]
-        except ValueError:
-            return jsonify({"error": f"Unrecognized Soil or Crop Type."}), 400
+        except Exception:
+            crop_encoded = 0
         
-        input_features = [[temp, humidity, moisture, soil_encoded, crop_encoded]]
+        input_features = pd.DataFrame(
+            [[temp, humidity, moisture, soil_encoded, crop_encoded]],
+            columns=['Temperature', 'Humidity', 'Moisture', 'Soil_Type_Encoded', 'Crop_Type_Encoded']
+        )
         prediction = fert_model.predict(input_features)[0]
+
+        ml_log(f"🧪 Fertilizer Recommended for {crop_type}", f"Soil={soil_type}, Temp={temp}°C, Moisture={moisture}% ➜ Output={prediction}")
         
         return jsonify({
             'Temperature': temp,
@@ -149,14 +251,15 @@ def predict_fertilizer():
             'Moisture': moisture,
             'Soil_Type': soil_type,
             'Crop_Type': crop_type,
-            'recommended_fertilizer': prediction
+            'recommended_fertilizer': prediction,
+            'predicted_fertilizer': prediction
         })
         
     except Exception as e:
-        return jsonify({"error": str(e)}), 400
+        ml_log("❌ Fertilizer Exception", str(e))
+        return jsonify({"error": str(e)}), 500
 
 
-# ---------------------------------------------------------
 # ---------------------------------------------------------
 # 4. ENDPOINT: Crop Calendar
 # ---------------------------------------------------------
@@ -164,6 +267,7 @@ def predict_fertilizer():
 def get_crop_calendar():
     region = request.args.get('region', 'South India').strip()
     crop = request.args.get('crop', 'Rice').strip()
+    ml_log(f"🗓️ Generating Crop Calendar Advisory", f"Region={region}, Crop={crop}")
     
     calendar_matrix = {
         'south india_rice': {
@@ -589,20 +693,21 @@ def crop_rotation():
             }
         })
         
+        ml_log(f"🔄 Crop Rotation Advisory Computed", f"CurrentCrop={current_crop} ➜ NextSeason={suggestion['season_1']['recommended_crop']}")
         return jsonify(suggestion)
         
     except Exception as e:
+        ml_log("❌ Rotation Advisory Exception", str(e))
         return jsonify({"error": str(e)}), 500
 
 
-
-
-    # ---------------------------------------------------------
+# ---------------------------------------------------------
 # 6. ENDPOINT: Crop Prediction (Using ML + Condensed Profiles)
 # ---------------------------------------------------------
 @app.route('/predict/crop', methods=['POST'])
 def predict_crop():
     if not CROP_MODEL_AVAILABLE:
+        ml_log("❌ Crop Prediction Failed", "Crop recommendation model not loaded")
         return jsonify({"error": "Crop model is not available. Please check Crop_recommendation.csv"}), 500
 
     try:
@@ -618,8 +723,10 @@ def predict_crop():
         rainfall = float(data.get('Rainfall', 1000.0)) # in mm
         
         # 2. Predict the crop using the trained ML model
-        # The order of features MUST match the order used during training
-        input_features = [[N, P, K, temp, humidity, pH, rainfall]]
+        input_features = pd.DataFrame(
+            [[N, P, K, temp, humidity, pH, rainfall]],
+            columns=['N', 'P', 'K', 'temperature', 'humidity', 'ph', 'rainfall']
+        )
         predicted_crop = crop_model.predict(input_features)[0]
         
         # 3. Condense 4 nutrient metrics into 1 overall 'soil_profile'
@@ -657,6 +764,8 @@ def predict_crop():
         else:
             water_availability = "High Water Availability (Heavy Monsoon/Flooded)"
                     
+        ml_log(f"🌾 Predicted Crop: {predicted_crop.capitalize()}", f"N={N}, P={P}, K={K}, pH={pH}, Temp={temp}°C, Hum={humidity}%, Rain={rainfall}mm ➜ Soil={soil_profile}, Climate={climate_condition}")
+
         return jsonify({
             'raw_inputs': {
                 'N': N, 'P': P, 'K': K, 'pH': pH, 
@@ -671,6 +780,7 @@ def predict_crop():
         })
         
     except Exception as e:
+        ml_log("❌ Crop Prediction Exception", str(e))
         return jsonify({"error": str(e)}), 500
 
 
@@ -703,6 +813,7 @@ def land_preparation():
             guide["plowing"] = "Puddling (tilling in standing water) is required."
             guide["levelling"] = "Perfect leveling is critical for uniform water depth."
             
+        ml_log(f"🚜 Land Preparation Guide Generated", f"Soil={soil_type.capitalize()}, Crop={target_crop.capitalize()}")
         return jsonify({
             'soil_type': soil_type.capitalize(),
             'target_crop': target_crop.capitalize(),
@@ -710,8 +821,10 @@ def land_preparation():
         })
         
     except Exception as e:
+        ml_log("❌ Land Prep Exception", str(e))
         return jsonify({"error": str(e)}), 500
 
 if __name__ == '__main__':
     port = int(os.environ.get('PORT', 5001))
-    app.run(port=port, debug=True)
+    ml_log("🚀 Flask ML Microservice Initialized", f"Listening on http://127.0.0.1:{port}")
+    app.run(host='0.0.0.0', port=port, debug=False)
