@@ -308,5 +308,19 @@ export const apiService = {
       telemetry.track('AI_PREDICTION_SUCCESS', `✅ Quick Predictor Result (Local Engine): "${rec}"`, localRes);
       return localRes;
     }
+  },
+
+  // 10. Plant Disease Diagnosis
+  diagnoseDisease: async (payload = {}) => {
+    telemetry.track('DISEASE_SCAN', '🍀 Submitting Plant Disease Diagnosis Query', payload);
+    try {
+      const res = await axios.post(`${API_BASE}/api/advisory/diagnose-disease`, payload, { timeout: 3500 });
+      const diag = res.data?.diagnosis;
+      telemetry.track('DISEASE_RESULT', `🩺 Diagnosis Complete: "${diag?.title}" (${diag?.confidence})`, diag);
+      return res.data;
+    } catch (e) {
+      return null;
+    }
   }
 };
+
