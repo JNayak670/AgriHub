@@ -176,10 +176,16 @@ export default function Home({ onNavigate }) {
           {/* Big Quick Action Buttons */}
           <div className="flex flex-wrap gap-3 pt-2">
             <button
+              onClick={() => onNavigate('disease')}
+              className="bg-emerald-400 hover:bg-emerald-300 text-emerald-950 font-black px-6 py-3.5 rounded-2xl shadow-lg flex items-center gap-2 text-sm sm:text-base transition-all hover:scale-105"
+            >
+              🍀 Detect Plant Disease
+            </button>
+            <button
               onClick={() => onNavigate('crop-recommend')}
               className="bg-amber-400 hover:bg-amber-300 text-emerald-950 font-black px-6 py-3.5 rounded-2xl shadow-lg flex items-center gap-2 text-sm sm:text-base transition-all hover:scale-105"
             >
-              🌱 Find Best Crop for My Soil
+              🌱 Find Best Crop
             </button>
             <button
               onClick={() => onNavigate('fertilizer')}
@@ -199,7 +205,7 @@ export default function Home({ onNavigate }) {
 
       </div>
 
-      {/* 10 Big Farmer Action Cards Grid */}
+      {/* 11 Big Farmer Action Cards Grid */}
       <div className="space-y-4">
         
         <div className="flex items-center justify-between border-b border-emerald-200 pb-3">
@@ -212,7 +218,7 @@ export default function Home({ onNavigate }) {
             </p>
           </div>
           <span className="text-xs font-bold bg-emerald-100 text-emerald-900 px-3 py-1 rounded-full border border-emerald-300">
-            10 Simple Tools
+            {quickTools.length} Simple Tools
           </span>
         </div>
 

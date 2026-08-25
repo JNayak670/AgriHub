@@ -85,14 +85,14 @@ function App() {
           </div>
 
           {/* Minimized Responsive Nav Bar */}
-          <div className="flex items-center gap-1 py-1.5 overflow-x-auto no-scrollbar sm:flex-wrap">
+          <div className="flex items-center gap-1.5 py-2.5 overflow-x-auto no-scrollbar sm:flex-wrap">
             {navItems.map((item) => {
               const isActive = activeTab === item.id;
               return (
                 <button
                   key={item.id}
                   onClick={() => handleNavigate(item.id)}
-                  className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold whitespace-nowrap transition-all ${isActive
+                  className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-all ${isActive
                       ? 'bg-emerald-800 text-white shadow-xs scale-[1.01]'
                       : 'bg-white/80 text-emerald-950 hover:bg-emerald-200/90 border border-emerald-300/70'
                     }`}
