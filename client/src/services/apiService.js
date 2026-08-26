@@ -1,7 +1,7 @@
 import axios from 'axios';
 import { telemetry } from './telemetry';
 
-const API_BASE = 'http://localhost:5000';
+const API_BASE = (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_API_URL) ? import.meta.env.VITE_API_URL.replace(/\/$/, '') : 'http://localhost:5000';
 
 export const apiService = {
   // 1. Health check

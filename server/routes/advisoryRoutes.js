@@ -5,7 +5,7 @@ import { generateCropRotationPlan } from '../services/rotationEngine.js';
 
 const router = express.Router();
 
-const FLASK_URL = 'http://localhost:5001';
+const FLASK_URL = process.env.FLASK_URL || 'http://127.0.0.1:5001';
 
 // Comprehensive Crop Calendar Matrix for all Indian Regions & Crops
 const calendarMatrix = {

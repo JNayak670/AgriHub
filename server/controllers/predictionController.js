@@ -34,8 +34,9 @@ export const getPrediction = async (req, res) => {
     let recommendedCrop = 'Rice';
 
     // Try forwarding to Flask ML Service (port 5001 or 5000)
+    const flaskUrl = process.env.FLASK_URL || 'http://127.0.0.1:5001';
     try {
-      const mlResponse = await axios.post('http://127.0.0.1:5001/predict/crop', predictionPayload, { timeout: 3000 });
+      const mlResponse = await axios.post(`${flaskUrl}/predict/crop`, predictionPayload, { timeout: 3000 });
       if (mlResponse.data && mlResponse.data.predicted_crop) {
         recommendedCrop = mlResponse.data.predicted_crop;
       }

@@ -1,6 +1,5 @@
-// client/src/services/telemetry.js
-
-const TELEMETRY_ENDPOINT = 'http://localhost:5000/api/telemetry/event';
+const API_HOST = (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_API_URL) ? import.meta.env.VITE_API_URL.replace(/\/$/, '') : 'http://localhost:5000';
+const TELEMETRY_ENDPOINT = `${API_HOST}/api/telemetry/event`;
 
 // Cache recent events to prevent flood / duplicate loops
 const recentEvents = new Set();
