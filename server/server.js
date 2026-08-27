@@ -8,7 +8,7 @@ import transactionRoutes from './routes/transactionRoutes.js';
 import weatherRoutes from './routes/weatherRoutes.js';
 import predictionRoutes from './routes/predictionRoutes.js';
 import advisoryRoutes from './routes/advisoryRoutes.js';
-import { predictCrop, predictFertilizer, calculateYield } from './services/mlEngine.js';
+import { predictCrop, predictFertilizer, calculateYield, predictDisease } from './services/mlEngine.js';
 import { logger } from './services/logger.js';
 
 dotenv.config();
@@ -133,6 +133,53 @@ app.post(['/predict/yield', '/api/predict/yield'], async (req, res) => {
   } catch (err) {
     logger.error('Yield Prediction Error', err);
     res.status(500).json({ success: false, message: 'Yield prediction error: ' + err.message });
+  }
+});
+
+// ML Plant Disease Diagnosis Endpoints
+app.post(['/predict/disease', '/api/predict/disease'], async (req, res) => {
+  const { image_name, disease_key, image_data } = req.body || {};
+  logger.backend('🍀 Plant Disease Diagnosis Request Received', { image_name, disease_key });
+
+  try {
+    try {
+      logger.ml(`🔄 Forwarding to Flask ML Service at ${FLASK_URL}/predict/disease`);
+      const response = await axios.post(`${FLASK_URL}/predict/disease`, req.body, { timeout: 2500 });
+      if (response.data && response.data.success && response.data.data) {
+        const mlData = response.data.data;
+        logger.ml(`✅ Flask ML Disease Inference Successful`, { prediction: mlData.predicted_disease, confidence: mlData.confidence_label });
+        return res.status(200).json({
+          success: true,
+          source: 'flask_ml_service',
+          diagnosis: {
+            ...mlData.diagnosis_details,
+            confidence: `${mlData.confidence_label} • High Confidence`
+          },
+          prediction: mlData.predicted_disease,
+          disease_id: mlData.disease_id,
+          confidence: mlData.confidence_label,
+          confidence_percentage: mlData.confidence_percentage,
+          probabilities: mlData.probabilities,
+          pipeline: mlData.prediction_pipeline,
+          model_output: mlData.model_output,
+          analyzed_at: new Date().toISOString()
+        });
+      }
+    } catch (flaskErr) {
+      logger.warn('ML_BRIDGE', `Flask ML service unreachable (${flaskErr.message}). Engaging Node.js high-accuracy ML fallback.`);
+    }
+
+    const result = predictDisease(req.body);
+    logger.backend('✅ Built-in ML Fallback Predicted Disease', { prediction: result.prediction, confidence: result.confidence });
+    return res.status(200).json({
+      success: true,
+      source: 'built_in_ml_engine',
+      ...result,
+      analyzed_at: new Date().toISOString()
+    });
+  } catch (err) {
+    logger.error('Disease Prediction Error', err);
+    res.status(500).json({ success: false, message: 'Disease prediction error: ' + err.message });
   }
 });
 

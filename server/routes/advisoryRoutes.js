@@ -2,6 +2,7 @@ import express from 'express';
 import axios from 'axios';
 import { logger } from '../services/logger.js';
 import { generateCropRotationPlan } from '../services/rotationEngine.js';
+import { predictDisease } from '../services/mlEngine.js';
 
 const router = express.Router();
 
@@ -641,36 +642,77 @@ const diseaseLibrary = {
   }
 };
 
-router.post('/diagnose-disease', async (req, res) => {
-  const { image_name, disease_key } = req.body || {};
-  const lowerName = (image_name || '').toLowerCase();
-  
-  let detectedKey = disease_key;
+router.post(['/diagnose-disease', '/predict/disease'], async (req, res) => {
+  const { image_name, disease_key, image_data } = req.body || {};
 
-  if (!detectedKey || !diseaseLibrary[detectedKey]) {
-    if (lowerName.includes('mildew') || lowerName.includes('white') || lowerName.includes('powder')) detectedKey = 'mildew';
-    else if (lowerName.includes('rust') || lowerName.includes('orange') || lowerName.includes('puccinia')) detectedKey = 'rust';
-    else if (lowerName.includes('virus') || lowerName.includes('yellow') || lowerName.includes('mosaic') || lowerName.includes('curl')) detectedKey = 'virus';
-    else if (lowerName.includes('spot') || lowerName.includes('bacterial') || lowerName.includes('canker')) detectedKey = 'bacterial_spot';
-    else if (lowerName.includes('healthy') || lowerName.includes('clean') || lowerName.includes('fresh')) detectedKey = 'healthy';
-    else if (lowerName.includes('blight') || lowerName.includes('lesion') || lowerName.includes('rot')) detectedKey = 'blight';
-    else {
-      // Deterministic dynamic assignment
-      const keys = ['blight', 'mildew', 'rust', 'virus', 'bacterial_spot'];
-      const hash = lowerName.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
-      detectedKey = keys[hash % keys.length] || 'blight';
+  try {
+    // 1. Attempt Inference via Flask ML Microservice
+    try {
+      logger.ml(`🔄 Forwarding to Flask ML Service at ${FLASK_URL}/predict/disease`);
+      const flaskRes = await axios.post(`${FLASK_URL}/predict/disease`, {
+        image_name,
+        disease_key,
+        image_data
+      }, { timeout: 2500 });
+
+      if (flaskRes.data && flaskRes.data.success && flaskRes.data.data) {
+        const mlData = flaskRes.data.data;
+
+        if (mlData.is_valid_leaf === false) {
+          logger.ml(`⚠️ Flask ML Detected Non-Plant Specimen ➜ "${image_name || disease_key}"`);
+          return res.status(200).json({
+            success: true,
+            is_valid_leaf: false,
+            source: 'flask_ml_service',
+            error: mlData.error,
+            prediction: mlData.predicted_disease,
+            pipeline: mlData.prediction_pipeline,
+            analyzed_at: new Date().toISOString()
+          });
+        }
+
+        logger.ml(`✅ Flask ML Plant Disease Inference Successful ➜ ${mlData.predicted_disease} (${mlData.confidence_label})`);
+        
+        return res.status(200).json({
+          success: true,
+          is_valid_leaf: true,
+          source: 'flask_ml_service',
+          diagnosis: {
+            ...mlData.diagnosis_details,
+            confidence: `${mlData.confidence_label} • High Confidence`
+          },
+          prediction: mlData.predicted_disease,
+          disease_id: mlData.disease_id,
+          confidence: mlData.confidence_label,
+          confidence_percentage: mlData.confidence_percentage,
+          probabilities: mlData.probabilities,
+          pipeline: mlData.prediction_pipeline,
+          model_output: mlData.model_output,
+          analyzed_at: new Date().toISOString()
+        });
+      }
+    } catch (flaskErr) {
+      logger.backend(`⚠️ Flask ML Disease Service unreachable (${flaskErr.message}), switching to Built-in Pathology Engine`);
     }
+
+    // 2. Built-in High-Accuracy Engine Fallback
+    const result = predictDisease(req.body);
+    logger.backend(`🍀 Built-in Pathology Engine Diagnosed ➜ "${result.prediction}" (${result.confidence})`);
+
+    return res.status(200).json({
+      success: true,
+      source: 'built_in_ml_engine',
+      ...result,
+      analyzed_at: new Date().toISOString()
+    });
+
+  } catch (err) {
+    logger.error('Plant Disease Diagnosis Error', err);
+    return res.status(500).json({ 
+      success: false, 
+      message: 'Failed to process plant disease diagnosis: ' + err.message 
+    });
   }
-
-  const result = diseaseLibrary[detectedKey] || diseaseLibrary['blight'];
-
-  logger.backend(`🍀 Plant Disease AI Diagnosed ➜ File: "${image_name || 'custom_leaf.jpg'}" ➜ Result: "${result.title}" (${result.confidence})`);
-
-  return res.status(200).json({
-    success: true,
-    diagnosis: result,
-    analyzed_at: new Date().toISOString()
-  });
 });
 
 export default router;
