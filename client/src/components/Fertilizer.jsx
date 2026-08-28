@@ -16,6 +16,7 @@ import {
 import { apiService } from '../services/apiService';
 import { getFertilizerDetails } from '../constants/fertilizerData';
 import { useLanguage } from '../context/LanguageContext';
+import AgriLoader from './AgriLoader';
 
 export default function Fertilizer() {
   const { t } = useLanguage();
@@ -40,7 +41,10 @@ export default function Fertilizer() {
     setResult(null);
 
     try {
-      const data = await apiService.recommendFertilizer(form);
+      const [data] = await Promise.all([
+        apiService.recommendFertilizer(form),
+        new Promise((resolve) => setTimeout(resolve, 1100))
+      ]);
       setResult(data);
     } catch (err) {
       setResult({ error: 'Failed to calculate fertilizer dose. Please verify your inputs and try again.' });
@@ -398,7 +402,20 @@ export default function Fertilizer() {
 
         {/* Results Card Right (5 cols) */}
         <div className="lg:col-span-5 flex flex-col">
-          {result && (result.recommended_fertilizer || result.predicted_fertilizer) ? (
+          {loading ? (
+            <AgriLoader 
+              title="Calculating Fertilizer Dosages"
+              subtitle="Analyzing Soil Chemistry, Moisture & Crop Nutrient Uptake"
+              theme="indigo"
+              iconType="fertilizer"
+              steps={[
+                "Scanning Soil Available N-P-K Nutrients",
+                "Evaluating Crop Nutrient Demand Curve",
+                "Computing Basal & Top-Dressing Dosage Splits",
+                "Generating Tailored Application Schedule"
+              ]}
+            />
+          ) : result && (result.recommended_fertilizer || result.predicted_fertilizer) ? (
             <div className="bg-gradient-to-br from-indigo-800 via-indigo-900 to-teal-900 text-white rounded-3xl p-6 sm:p-8 shadow-xl border-2 border-indigo-500 flex flex-col justify-between flex-1 animate-in zoom-in-95 duration-200">
               
               <div>

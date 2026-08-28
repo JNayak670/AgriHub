@@ -19,6 +19,7 @@ import {
 import { apiService } from '../services/apiService';
 import { getCropLabelWithIcon } from '../constants/cropIcons';
 import { useLanguage } from '../context/LanguageContext';
+import AgriLoader from './AgriLoader';
 
 export default function Rotation() {
   const { t } = useLanguage();
@@ -58,25 +59,28 @@ export default function Rotation() {
     'Loamy',
     'Clayey',
     'Sandy',
-    'Black (Regur)',
-    'Red / Lateritic'
+    'Black',
+    'Red'
   ];
 
   const irrigationTypes = [
     'Assured Irrigation',
-    'Rainfed / Low Water'
+    'Rainfed Only'
   ];
 
   const fetchRotationPlan = async (customPayload) => {
     const payload = customPayload || form;
     setLoading(true);
     try {
-      const data = await apiService.getRotationPlan(
-        payload.current_crop,
-        payload.season,
-        payload.soil_type,
-        payload.irrigation
-      );
+      const [data] = await Promise.all([
+        apiService.getRotationPlan(
+          payload.current_crop,
+          payload.season,
+          payload.soil_type,
+          payload.irrigation
+        ),
+        new Promise((resolve) => setTimeout(resolve, 900))
+      ]);
       setResult(data);
     } catch (err) {
       console.error("Error fetching rotation plan:", err);
@@ -297,8 +301,21 @@ export default function Rotation() {
 
         {/* Right Column: Rich Multi-Season Plan Output */}
         <div className="lg:col-span-8 flex flex-col">
-          {result && result.season_1 ? (
-            <div className="bg-white rounded-3xl p-6 sm:p-7 border-2 border-teal-200 shadow-sm space-y-6 flex-1">
+          {loading ? (
+            <AgriLoader 
+              title="Simulating 3-Phase Crop Rotation"
+              subtitle={`Synthesizing Agro-Ecological Sequence for ${form.current_crop}`}
+              theme="teal"
+              iconType="rotation"
+              steps={[
+                `Evaluating ${form.current_crop} soil nutrient depletion curve`,
+                `Selecting symbiotic nitrogen-fixing pulse / legume phase`,
+                `Optimizing third-phase oilseed & pest break succession`,
+                `Finalizing multi-season soil health & profit roadmap`
+              ]}
+            />
+          ) : result && result.season_1 ? (
+            <div className="bg-white rounded-3xl p-6 sm:p-7 border-2 border-teal-200 shadow-sm space-y-6 flex-1 animate-in zoom-in-95 duration-200">
               
               {/* Rotation Header Badge & Summary */}
               <div>

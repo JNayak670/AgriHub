@@ -8,6 +8,7 @@ import {
 import { apiService } from '../services/apiService';
 import { getCropLabelWithIcon } from '../constants/cropIcons';
 import { useLanguage } from '../context/LanguageContext';
+import AgriLoader from './AgriLoader';
 
 export default function Yield() {
   const { t } = useLanguage();
@@ -32,7 +33,10 @@ export default function Yield() {
     setLoading(true);
     setResult(null);
     try {
-      const data = await apiService.calculateYield(form);
+      const [data] = await Promise.all([
+        apiService.calculateYield(form),
+        new Promise((resolve) => setTimeout(resolve, 1100))
+      ]);
       setResult(data);
     } catch (err) {
       setResult({ error: 'Failed to calculate yield. Please try again.' });
@@ -177,8 +181,21 @@ export default function Yield() {
 
         {/* Results Card Right (5 cols) */}
         <div className="lg:col-span-5 flex flex-col">
-          {result && result.total_yield ? (
-            <div className="bg-gradient-to-br from-amber-800 via-amber-900 to-emerald-950 text-white rounded-3xl p-6 sm:p-8 shadow-xl border-2 border-amber-500 flex flex-col justify-between flex-1">
+          {loading ? (
+            <AgriLoader 
+              title="Forecasting Harvest & Revenue"
+              subtitle={`Analyzing ${form.state_name} yield averages & official MSP rates`}
+              theme="amber"
+              iconType="yield"
+              steps={[
+                `Evaluating ${form.state_name} seasonal historical yields`,
+                `Calculating total quintals for ${(form.area * 2.471).toFixed(1)} Acres`,
+                `Cross-referencing Government Minimum Support Price (MSP)`,
+                `Computing Net Financial Income & Mandi Valuation`
+              ]}
+            />
+          ) : result && result.total_yield ? (
+            <div className="bg-gradient-to-br from-amber-800 via-amber-900 to-emerald-950 text-white rounded-3xl p-6 sm:p-8 shadow-xl border-2 border-amber-500 flex flex-col justify-between flex-1 animate-in zoom-in-95 duration-200">
               
               <div>
                 <span className="bg-amber-400 text-amber-950 text-xs font-black uppercase px-3 py-1 rounded-full inline-block shadow-sm">

@@ -3,6 +3,7 @@ import { X, Sprout, Loader2, CloudRain, Sparkles, CheckCircle2, Zap, ArrowRight,
 import { apiService } from '../services/apiService';
 import { storageService } from '../services/storageService';
 import { getCropLabelWithIcon } from '../constants/cropIcons';
+import AgriLoader from './AgriLoader';
 
 const CropPredictorModal = ({ isOpen, onClose, land, onSuccess }) => {
   const [formData, setFormData] = useState({ 
@@ -25,15 +26,18 @@ const CropPredictorModal = ({ isOpen, onClose, land, onSuccess }) => {
     setResult(null);
 
     try {
-      const response = await apiService.runPlotPrediction({
-        landId: land._id,
-        plotName: land.plotName || land.name,
-        N: Number(formData.N),
-        P: Number(formData.P),
-        K: Number(formData.K),
-        ph: Number(formData.ph),
-        rainfall: Number(formData.rainfall)
-      });
+      const [response] = await Promise.all([
+        apiService.runPlotPrediction({
+          landId: land._id,
+          plotName: land.plotName || land.name,
+          N: Number(formData.N),
+          P: Number(formData.P),
+          K: Number(formData.K),
+          ph: Number(formData.ph),
+          rainfall: Number(formData.rainfall)
+        }),
+        new Promise((resolve) => setTimeout(resolve, 1100))
+      ]);
       
       setResult(response);
       
@@ -212,8 +216,26 @@ const CropPredictorModal = ({ isOpen, onClose, land, onSuccess }) => {
               </div>
             </div>
 
+            {/* Loading AI State */}
+            {loading && (
+              <div className="mt-4">
+                <AgriLoader 
+                  title="Analyzing Plot Soil & Climate"
+                  subtitle={`Running Crop Match Matrix for ${land.plotName || land.name}`}
+                  theme="emerald"
+                  iconType="sprout"
+                  steps={[
+                    "Loading Soil N-P-K & pH profile",
+                    "Synchronizing live local microclimate",
+                    "Simulating 22 crop agronomic thresholds",
+                    "Selecting optimal high-yield crop match"
+                  ]}
+                />
+              </div>
+            )}
+
             {/* Results Display */}
-            {result && !result.error && (
+            {!loading && result && !result.error && (
               <div className="bg-gradient-to-br from-emerald-500 via-teal-600 to-forest-900 text-white p-5 rounded-3xl mt-4 shadow-xl shadow-emerald-700/20 border border-emerald-400/30 animate-in zoom-in-95 duration-200">
                 <div className="flex items-center justify-between mb-2">
                   <span className="text-xs font-bold uppercase tracking-wider text-emerald-100 flex items-center gap-1">
@@ -247,7 +269,7 @@ const CropPredictorModal = ({ isOpen, onClose, land, onSuccess }) => {
               </div>
             )}
             
-            {result && result.error && (
+            {!loading && result && result.error && (
               <div className="bg-rose-50 text-rose-700 p-4 rounded-2xl text-sm border border-rose-200 font-medium">
                 {result.error}
               </div>

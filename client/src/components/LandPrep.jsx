@@ -7,6 +7,7 @@ import {
 import { apiService } from '../services/apiService';
 import { getCropLabelWithIcon } from '../constants/cropIcons';
 import { useLanguage } from '../context/LanguageContext';
+import AgriLoader from './AgriLoader';
 
 export default function LandPrep() {
   const { t } = useLanguage();
@@ -22,7 +23,10 @@ export default function LandPrep() {
     setLoading(true);
     setResult(null);
     try {
-      const data = await apiService.getLandPreparation(form.soil_type, form.target_crop);
+      const [data] = await Promise.all([
+        apiService.getLandPreparation(form.soil_type, form.target_crop),
+        new Promise((resolve) => setTimeout(resolve, 1100))
+      ]);
       setResult(data);
     } catch (e) {
       setResult({ error: 'Failed to generate land preparation guide.' });
@@ -140,8 +144,21 @@ export default function LandPrep() {
 
         {/* Roadmap Display Right (7 cols) */}
         <div className="lg:col-span-7 flex flex-col">
-          {result && result.preparation_guide ? (
-            <div className="bg-white rounded-3xl p-6 sm:p-7 border-2 border-orange-200 shadow-sm space-y-4 flex-1">
+          {loading ? (
+            <AgriLoader 
+              title="Formulating Field Preparation Guide"
+              subtitle={`Analyzing ${form.soil_type} Soil Tilth & Plowing for ${form.target_crop}`}
+              theme="amber"
+              iconType="tractor"
+              steps={[
+                `Analyzing ${form.soil_type} soil texture & compaction`,
+                `Calculating optimal disk plowing & subsoiling depth`,
+                `Formulating laser levelling & water drainage roadmap`,
+                `Generating bio-enriched FYM & organic compost dosage`
+              ]}
+            />
+          ) : result && result.preparation_guide ? (
+            <div className="bg-white rounded-3xl p-6 sm:p-7 border-2 border-orange-200 shadow-sm space-y-4 flex-1 animate-in zoom-in-95 duration-200">
               
               <div className="flex justify-between items-center border-b border-orange-100 pb-3">
                 <div>

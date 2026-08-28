@@ -16,6 +16,7 @@ import {
 import { apiService } from '../services/apiService';
 import { getCropOnlyIcon, getCropLabelWithIcon, CROP_DESCRIPTIONS } from '../constants/cropIcons';
 import { useLanguage } from '../context/LanguageContext';
+import AgriLoader from './AgriLoader';
 
 export default function CropRecommend() {
   const { t } = useLanguage();
@@ -37,7 +38,10 @@ export default function CropRecommend() {
     setLoading(true);
     setResult(null);
     try {
-      const data = await apiService.recommendCrop(form);
+      const [data] = await Promise.all([
+        apiService.recommendCrop(form),
+        new Promise((resolve) => setTimeout(resolve, 1100))
+      ]);
       setResult(data);
     } catch (e) {
       setResult({ error: 'Could not calculate crop recommendation. Please verify inputs and try again.' });
@@ -345,7 +349,20 @@ export default function CropRecommend() {
         {/* Prediction Results Display (5 cols) */}
         <div className="lg:col-span-5 flex flex-col">
           
-          {result && result.predicted_crop ? (
+          {loading ? (
+            <AgriLoader 
+              title="Selecting Optimal Crop"
+              subtitle="Evaluating 7 Soil & Weather Parameters with ML"
+              theme="emerald"
+              iconType="sprout"
+              steps={[
+                "Scanning Soil N-P-K Nutrients & pH",
+                "Matching Local Temperature & Humidity",
+                "Assessing Rainfall & Water Tolerance",
+                "Selecting Highest-Yielding Crop Recommendation"
+              ]}
+            />
+          ) : result && result.predicted_crop ? (
             <div className="bg-gradient-to-br from-emerald-700 via-emerald-800 to-teal-900 text-white rounded-3xl p-6 sm:p-8 shadow-xl border-2 border-emerald-500 flex flex-col justify-between flex-1 animate-in zoom-in-95 duration-200">
               
               <div>
