@@ -1,17 +1,17 @@
-import React from 'react';
-import { 
-  Sprout, 
-  MapPin, 
-  CloudSun, 
-  Calendar as CalendarIcon, 
-  IndianRupee, 
-  Sparkles, 
-  Layers, 
-  RotateCw, 
-  Landmark, 
-  Tractor, 
-  FlaskConical, 
-  Wheat, 
+import React, { useState, useEffect } from 'react';
+import {
+  Sprout,
+  MapPin,
+  CloudSun,
+  Calendar as CalendarIcon,
+  IndianRupee,
+  Sparkles,
+  Layers,
+  RotateCw,
+  Landmark,
+  Tractor,
+  FlaskConical,
+  Wheat,
   Compass,
   ArrowRight,
   ShieldCheck,
@@ -21,10 +21,35 @@ import {
   Droplets,
   Zap,
   PhoneCall,
-  HelpCircle
+  HelpCircle,
+  Search,
+  ChevronLeft,
+  ChevronRight
 } from 'lucide-react';
+import heroImg1 from '../assets/hero-farmer.jpg';
+import heroImg2 from '../assets/hero-farmer1.jpeg';
+import heroImg3 from '../assets/hero-farmer2.jpeg';
+import heroImg4 from '../assets/hero-farmer3.jpg';
 
 export default function Home({ onNavigate }) {
+  const heroSlides = [
+    { img: heroImg1, position: 'right 2% center' },
+    { img: heroImg4, position: 'center' },
+    { img: heroImg3, position: 'right center' },
+    { img: heroImg2, position: 'right center' }
+    
+    
+  ];
+
+  const [currentSlide, setCurrentSlide] = useState(0);
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setCurrentSlide((prev) => (prev + 1) % heroSlides.length);
+    }, 4500);
+    return () => clearInterval(timer);
+  }, [heroSlides.length]);
+
   const quickTools = [
     {
       id: 'disease',
@@ -152,55 +177,133 @@ export default function Home({ onNavigate }) {
   return (
     <div className="space-y-10 animate-in fade-in duration-300 max-w-7xl mx-auto">
       
-      {/* Farmer Friendly Welcome Banner */}
-      <div className="bg-gradient-to-r from-emerald-800 via-emerald-700 to-teal-900 rounded-3xl p-6 sm:p-10 text-white shadow-xl relative overflow-hidden border-2 border-emerald-600">
+      {/* Visual Reference Matching Hero Banner with 4 Rotating Agricultural Backgrounds */}
+      <div className="relative rounded-3xl lg:rounded-[2.25rem] overflow-hidden shadow-2xl border border-emerald-600/40 min-h-[360px] sm:min-h-[390px] lg:min-h-[420px] flex items-center bg-[#022c22] group">
         
-        {/* Background decorative elements */}
-        <div className="absolute right-0 top-0 translate-x-10 -translate-y-10 w-80 h-80 bg-emerald-400/20 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute left-1/3 bottom-0 w-64 h-64 bg-amber-400/15 rounded-full blur-2xl pointer-events-none" />
+        {/* Scenic Agricultural Backgrounds Carousel with smooth crossfade */}
+        {heroSlides.map((slide, idx) => (
+          <div 
+            key={idx}
+            className={`absolute inset-0 bg-cover bg-no-repeat transition-opacity duration-1000 ease-in-out ${
+              idx === currentSlide ? 'opacity-100' : 'opacity-0 pointer-events-none'
+            }`}
+            style={{ 
+              backgroundImage: `url(${slide.img})`,
+              backgroundPosition: slide.position
+            }}
+          />
+        ))}
 
-        <div className="relative z-10 space-y-4 max-w-3xl">
+        {/* Dynamic Multi-Layer Gradient Overlays: Darker on left for text legibility, crystal clear on right for farm scenery */}
+        <div className="absolute inset-0 bg-gradient-to-r from-[#031d16]/95 via-[#031d16]/85 sm:via-[#031d16]/65 md:via-[#031d16]/35 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-black/10" />
+
+        {/* Subtle Decorative Ambient Glows */}
+        <div className="absolute top-0 right-1/4 w-80 h-80 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute bottom-0 left-6 w-64 h-64 bg-emerald-500/15 rounded-full blur-2xl pointer-events-none" />
+
+        {/* Content Container - Constrained to left side so it never overlaps the background scenery */}
+        <div className="relative z-10 w-full p-6 sm:p-8 md:p-10 lg:p-11 space-y-3.5 sm:space-y-4 max-w-xl lg:max-w-2xl xl:max-w-[620px]">
           
-          <div className="inline-flex items-center gap-2 bg-emerald-900/60 text-emerald-200 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-extrabold border border-emerald-400/40 shadow-xs">
-            <span>🌾</span> Kisan Smart Krishi Mitra • Precision Agriculture Made Easy
+          {/* Top Pill Badge */}
+          <div className="flex items-center">
+            <div className="inline-flex items-center gap-2 bg-[#093e2b]/95 text-[#86efac] px-3.5 py-1.5 rounded-full text-xs sm:text-[13px] font-bold border border-emerald-500/40 shadow-md backdrop-blur-md">
+              <span className="text-amber-400 text-sm">🌾</span>
+              <span className="tracking-wide">Kisan Smart Krishi Mitra • Precision Agriculture Made Easy</span>
+            </div>
           </div>
 
-          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight text-white leading-tight">
-            Namaste Kisan! Welcome to <span className="text-amber-300">AgriHub</span>
+          {/* Main Title Heading */}
+          <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-[40px] xl:text-[44px] font-black tracking-tight text-white leading-tight drop-shadow-[0_2px_8px_rgba(0,0,0,0.7)]">
+            Namaste Kisan! Welcome to <span className="text-[#fbbf24] drop-shadow-[0_2px_8px_rgba(0,0,0,0.7)]">AgriHub</span>
           </h1>
 
-          <p className="text-emerald-100 text-sm sm:text-base leading-relaxed font-medium">
+          {/* Subtitle Description */}
+          <p className="text-slate-100/95 text-xs sm:text-sm lg:text-[14.5px] leading-relaxed font-normal max-w-lg lg:max-w-xl drop-shadow-[0_1px_4px_rgba(0,0,0,0.8)]">
             Everything you need for successful farming in one simple place. Choose the right crop, get exact fertilizer dosage, check weather, calculate harvest earnings, and claim govt subsidies.
           </p>
 
-          {/* Big Quick Action Buttons */}
-          <div className="flex flex-wrap gap-3 pt-2">
-            <button
-              onClick={() => onNavigate('disease')}
-              className="bg-emerald-400 hover:bg-emerald-300 text-emerald-950 font-black px-6 py-3.5 rounded-2xl shadow-lg flex items-center gap-2 text-sm sm:text-base transition-all hover:scale-105"
-            >
-              🍀 Detect Plant Disease
-            </button>
-            <button
-              onClick={() => onNavigate('crop-recommend')}
-              className="bg-amber-400 hover:bg-amber-300 text-emerald-950 font-black px-6 py-3.5 rounded-2xl shadow-lg flex items-center gap-2 text-sm sm:text-base transition-all hover:scale-105"
-            >
-              🌱 Find Best Crop
-            </button>
-            <button
-              onClick={() => onNavigate('fertilizer')}
-              className="bg-white/90 hover:bg-white text-emerald-950 font-black px-6 py-3.5 rounded-2xl shadow-lg flex items-center gap-2 text-sm sm:text-base transition-all hover:scale-105"
-            >
-              🧪 Fertilizer Doctor
-            </button>
-            <button
-              onClick={() => onNavigate('weather')}
-              className="bg-emerald-900/80 hover:bg-emerald-900 text-emerald-100 font-bold px-5 py-3.5 rounded-2xl border border-emerald-400/30 flex items-center gap-2 text-sm transition-all"
-            >
-              ⛅ Today's Weather
-            </button>
+          {/* Quick Action Pill Buttons */}
+          <div className="pt-2 space-y-3">
+            {/* Primary Action Row - 3 Buttons Side by Side */}
+            <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
+              
+              {/* Button 1: Detect Plant Disease (Mint Green) */}
+              <button
+                onClick={() => onNavigate('disease')}
+                className="bg-[#34d399] hover:bg-[#22c55e] text-[#064e3b] font-black px-4 sm:px-5 py-3 rounded-2xl shadow-xl hover:shadow-emerald-500/30 flex items-center gap-2 text-xs sm:text-sm lg:text-[14px] transition-all duration-200 hover:scale-[1.03] active:scale-[0.98] cursor-pointer"
+              >
+                <span className="text-base sm:text-lg">🌱</span>
+                <span>Detect Plant Disease</span>
+              </button>
+
+              {/* Button 2: Find Best Crop (Warm Amber Yellow) */}
+              <button
+                onClick={() => onNavigate('crop-recommend')}
+                className="bg-[#fbbf24] hover:bg-[#f59e0b] text-[#78350f] font-black px-4 sm:px-5 py-3 rounded-2xl shadow-xl hover:shadow-amber-500/30 flex items-center gap-2 text-xs sm:text-sm lg:text-[14px] transition-all duration-200 hover:scale-[1.03] active:scale-[0.98] cursor-pointer"
+              >
+                <span className="text-base sm:text-lg">🌾</span>
+                <span>Find Best Crop</span>
+              </button>
+
+              {/* Button 3: Fertilizer Doctor (Clean White Card) */}
+              <button
+                onClick={() => onNavigate('fertilizer')}
+                className="bg-white hover:bg-slate-50 text-slate-900 font-black px-4 sm:px-5 py-3 rounded-2xl shadow-xl flex items-center gap-2 text-xs sm:text-sm lg:text-[14px] transition-all duration-200 hover:scale-[1.03] active:scale-[0.98] cursor-pointer border border-white/80"
+              >
+                <span className="text-base sm:text-lg">🧪</span>
+                <span>Fertilizer Doctor</span>
+              </button>
+
+            </div>
+
+            {/* Secondary Action Row - Weather Button */}
+            <div className="flex items-center">
+              <button
+                onClick={() => onNavigate('weather')}
+                className="bg-[#064e3b]/90 hover:bg-[#064e3b] text-emerald-100 font-bold px-4 sm:px-5 py-2.5 rounded-2xl border border-emerald-400/40 flex items-center gap-2 text-xs sm:text-sm transition-all duration-200 hover:scale-[1.03] active:scale-[0.98] shadow-lg backdrop-blur-md cursor-pointer"
+              >
+                <span className="text-sm sm:text-base">⛅</span>
+                <span>Today's Weather</span>
+              </button>
+            </div>
+
           </div>
 
+        </div>
+
+        {/* Slide Indicator Dots with Interactive Navigation */}
+        <div className="absolute bottom-4 right-4 sm:bottom-6 sm:right-6 z-20 flex items-center gap-2 bg-black/40 backdrop-blur-md px-3.5 py-1.5 rounded-full border border-white/20 shadow-lg">
+          <button
+            onClick={() => setCurrentSlide((prev) => (prev - 1 + heroSlides.length) % heroSlides.length)}
+            aria-label="Previous slide"
+            className="text-white/70 hover:text-white transition-colors cursor-pointer"
+          >
+            <ChevronLeft size={16} />
+          </button>
+          
+          <div className="flex items-center gap-1.5">
+            {heroSlides.map((_, idx) => (
+              <button
+                key={idx}
+                onClick={() => setCurrentSlide(idx)}
+                aria-label={`Go to slide ${idx + 1}`}
+                className={`h-2 rounded-full transition-all duration-300 cursor-pointer ${
+                  idx === currentSlide 
+                    ? 'w-6 bg-amber-400 shadow-sm' 
+                    : 'w-2 bg-white/40 hover:bg-white/70'
+                }`}
+              />
+            ))}
+          </div>
+
+          <button
+            onClick={() => setCurrentSlide((prev) => (prev + 1) % heroSlides.length)}
+            aria-label="Next slide"
+            className="text-white/70 hover:text-white transition-colors cursor-pointer"
+          >
+            <ChevronRight size={16} />
+          </button>
         </div>
 
       </div>
