@@ -442,12 +442,13 @@ export default function PlantDisease() {
     return new Promise((resolve) => {
       const lower = name.toLowerCase();
       
-      // 1. Non-plant filename check
+      // 1. Non-plant filename keywords check
       const nonPlantKeywords = [
         'car', 'cat', 'dog', 'face', 'selfie', 'person', 'people', 'human', 
         'screenshot', 'invoice', 'receipt', 'phone', 'laptop', 'building', 
         'house', 'road', 'street', 'bike', 'motorcycle', 'book', 'paper', 
-        'shoe', 'random', 'not_leaf', 'not_plant', 'blank', 'furniture', 'vehicle'
+        'shoe', 'random', 'not_leaf', 'not_plant', 'blank', 'furniture', 'vehicle',
+        'portrait', 'profile', 'head', 'mouth', 'eye', 'hand', 'skin', 'beard', 'boy', 'girl', 'man', 'woman'
       ];
       if (nonPlantKeywords.some(kw => lower.includes(kw))) {
         return resolve('NOT_A_PLANT_LEAF');
@@ -463,80 +464,114 @@ export default function PlantDisease() {
       if (lower.includes('spot') || lower.includes('bacterial') || lower.includes('canker')) return resolve('bacterial_spot');
       if (lower.includes('healthy') || lower.includes('clean') || lower.includes('fresh') || lower.includes('green')) return resolve('healthy');
 
-      if (!imgSrc) return resolve('late_blight');
+      if (!imgSrc) return resolve('NOT_A_PLANT_LEAF');
 
       // 3. Real Canvas Botanical Pixel & Color Distribution Analysis
       const img = new Image();
-      img.crossOrigin = 'Anonymous';
+      if (imgSrc.startsWith('http')) {
+        img.crossOrigin = 'Anonymous';
+      }
       img.onload = () => {
         try {
           const canvas = document.createElement('canvas');
-          const ctx = canvas.getContext('2d');
+          const ctx = canvas.getContext('2d', { willReadFrequently: true });
           canvas.width = 64;
           canvas.height = 64;
           ctx.drawImage(img, 0, 0, 64, 64);
-          const data = ctx.getImageData(0, 0, 64, 64).data;
+          const imgData = ctx.getImageData(0, 0, 64, 64).data;
           
           let greenCount = 0;
           let brownCount = 0;
           let yellowCount = 0;
           let whiteCount = 0;
+          let skinCount = 0;
+          let neutralBgCount = 0;
           let nonBotanicalCount = 0;
           let total = 64 * 64;
 
-          for (let i = 0; i < data.length; i += 4) {
-            const r = data[i];
-            const g = data[i + 1];
-            const b = data[i + 2];
+          for (let i = 0; i < imgData.length; i += 4) {
+            const r = imgData[i];
+            const g = imgData[i + 1];
+            const b = imgData[i + 2];
 
-            // Botanical green (chlorophyll)
-            if (g > r + 10 && g > b + 10 && g > 35) {
+            // A. Neutral Grayscale / Studio / White / Grey background (Math.abs diff < 20)
+            const isNeutral = (Math.abs(r - g) < 20 && Math.abs(g - b) < 20 && Math.abs(r - b) < 20);
+            if (isNeutral) {
+              neutralBgCount++;
+              if (r > 190 && g > 190 && b > 190) {
+                whiteCount++;
+              }
+              continue;
+            }
+
+            // B. Human Skin Tone (all complexions: light, wheatish, dark, rosy/beige)
+            const isSkin = (r > 100 && g > 55 && b > 30 && r > g && g > b && (r - g) >= 12 && (r - b) >= 22 && (r - g) < 100);
+            if (isSkin) {
+              skinCount++;
+            }
+
+            // C. Genuine Botanical Chlorophyll Green
+            const isGreen = (g > r + 10 && g > b + 10 && g > 38);
+            if (isGreen) {
               greenCount++;
             }
-            // Botanical yellow (chlorosis / viral vein clearing)
-            else if (r > 120 && g > 100 && b < 100 && r > b + 25) {
+            // D. Botanical Chlorosis / Vein Yellowing (mosaic virus, chlorosis)
+            else if (r > 115 && g > 105 && b < 100 && r > b + 28 && Math.abs(r - g) < 38) {
               yellowCount++;
             }
-            // Botanical necrotic brown / lesion tissue
-            else if (r > 70 && g > 35 && b < 65 && r > g) {
+            // E. Botanical Necrotic Lesions (blight brown, necrotic leaf tissue)
+            else if (r > 65 && r < 160 && g > 35 && g < 115 && b < 70 && r > g + 10 && g > b) {
               brownCount++;
             }
-            // Mold / mildew whitish growth
-            else if (r > 180 && g > 180 && b > 180) {
-              whiteCount++;
-            }
-            // Non-botanical (synthetic blue, deep magenta, asphalt grey, skin tones)
-            else if ((b > r + 25 && b > g + 25) || (r > 180 && g < 90 && b < 90) || (Math.abs(r - g) < 8 && Math.abs(g - b) < 8 && r < 200 && r > 50)) {
+            // F. Other Non-Botanical (blues, purples, magenta, synthetic hues)
+            else if ((b > r + 20 && b > g + 20) || (r > 180 && g < 80 && b < 80)) {
               nonBotanicalCount++;
             }
           }
 
-          const botanicalRatio = (greenCount + yellowCount + brownCount + (whiteCount * 0.4)) / total;
-          const nonBotanicalRatio = nonBotanicalCount / total;
+          const gRatio = greenCount / total;
+          const yRatio = yellowCount / total;
+          const bRatio = brownCount / total;
+          const sRatio = skinCount / total;
+          const wRatio = whiteCount / total;
+          const nonBotRatio = nonBotanicalCount / total;
+          const totalBotanical = gRatio + (0.7 * yRatio) + (0.5 * bRatio);
 
-          // If less than 6% botanical pixels or predominantly non-botanical colors, reject as not a plant leaf
-          if (botanicalRatio < 0.06 || (nonBotanicalRatio > 0.65 && botanicalRatio < 0.12)) {
+          // 🚫 NON-PLANT DETECTION RULES:
+          // Rule 1: High skin tones with little/no chlorophyll -> Human Face/Selfie/Portrait
+          if (sRatio > 0.12 && gRatio < 0.08) {
             return resolve('NOT_A_PLANT_LEAF');
           }
 
-          const gRatio = greenCount / total;
-          const wRatio = whiteCount / total;
-          const yRatio = yellowCount / total;
-          const bRatio = brownCount / total;
+          // Rule 2: Complete absence of green chlorophyll or foliar chlorosis -> Non-Plant
+          if (gRatio < 0.06 && yRatio < 0.08) {
+            return resolve('NOT_A_PLANT_LEAF');
+          }
 
+          // Rule 3: Overall foliar pigments insufficient (< 12%)
+          if (totalBotanical < 0.12) {
+            return resolve('NOT_A_PLANT_LEAF');
+          }
+
+          // Rule 4: Predominantly non-botanical colors (synthetic blue, indoor room, car)
+          if (nonBotRatio > 0.40 && gRatio < 0.10) {
+            return resolve('NOT_A_PLANT_LEAF');
+          }
+
+          // ✅ GENUINE BOTANICAL DISEASE CLASSIFICATION:
           if (gRatio > 0.45 && bRatio < 0.15 && yRatio < 0.15) return resolve('healthy');
-          if (wRatio > 0.15) return resolve('leaf_mold');
-          if (yRatio > 0.20) return resolve('virus');
+          // Only classify leaf_mold if white patches exist ON top of actual green foliage (>15% green)
+          if (wRatio > 0.12 && gRatio > 0.15) return resolve('leaf_mold');
+          if (yRatio > 0.18) return resolve('virus');
           if (bRatio > 0.15) return resolve('late_blight');
-          if (bRatio > 0.10 && yRatio > 0.10) return resolve('rust');
-          if (gRatio > 0.25) return resolve('early_blight');
-        } catch (e) {
-          // Canvas processing error fallback
-        }
+          if (bRatio > 0.08 && yRatio > 0.08) return resolve('rust');
+          if (gRatio > 0.20) return resolve('early_blight');
 
-        const keys = ['late_blight', 'early_blight', 'leaf_mold', 'rust', 'virus', 'bacterial_spot'];
-        const hash = name.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
-        resolve(keys[hash % keys.length] || 'late_blight');
+          return resolve('late_blight');
+        } catch (e) {
+          // If canvas fails on a generic uploaded file, reject
+          resolve('NOT_A_PLANT_LEAF');
+        }
       };
 
       img.onerror = () => {
@@ -547,7 +582,7 @@ export default function PlantDisease() {
     });
   };
 
-  const processFile = (file) => {
+  const processFile = async (file) => {
     if (file && file.type.startsWith('image/')) {
       setFileName(file.name);
       const url = URL.createObjectURL(file);
@@ -558,7 +593,16 @@ export default function PlantDisease() {
       setCurrentResult(null);
       setPredictionDetails(null);
       setNonLeafError(false);
-      telemetry.trackAction('Plant Image Loaded for Analysis', { fileName: file.name, sizeBytes: file.size });
+
+      // Validate image immediately upon upload
+      const detected = await analyzeImagePixels(url, file.name);
+      if (detected === 'NOT_A_PLANT_LEAF') {
+        setNonLeafError(true);
+      } else {
+        setActiveDiseaseKey(detected);
+      }
+
+      telemetry.trackAction('Plant Image Loaded for Analysis', { fileName: file.name, sizeBytes: file.size, detected });
     }
   };
 
@@ -627,6 +671,15 @@ export default function PlantDisease() {
       setActiveDiseaseKey(targetDiseaseKey);
     }
 
+    // Pre-check for non-leaf specimen
+    if (targetDiseaseKey === 'NOT_A_PLANT_LEAF' || nonLeafError) {
+      setNonLeafError(true);
+      setShowModal(true);
+      setAnalyzing(false);
+      setAnalyzed(false);
+      return;
+    }
+
     setNonLeafError(false);
     setAnalyzing(true);
     setShowModal(true);
@@ -644,7 +697,9 @@ export default function PlantDisease() {
       setPipelineStep(3);
       if (!targetDiseaseKey) {
         targetDiseaseKey = await analyzeImagePixels(targetPreview, targetName);
-        setActiveDiseaseKey(targetDiseaseKey);
+        if (targetDiseaseKey !== 'NOT_A_PLANT_LEAF') {
+          setActiveDiseaseKey(targetDiseaseKey);
+        }
       }
       await new Promise(r => setTimeout(r, 340));
 
@@ -653,6 +708,7 @@ export default function PlantDisease() {
         setNonLeafError(true);
         setAnalyzing(false);
         setAnalyzed(false);
+        setActiveDiseaseKey(null);
         telemetry.track('NON_PLANT_LEAF_DETECTED', `Image "${targetName}" rejected as non-plant object`);
         return;
       }
@@ -1185,31 +1241,56 @@ export default function PlantDisease() {
               </div>
             </div>
 
-            {/* Interactive Image Preview with Resize Overlay Badge */}
+            {/* Interactive Image Preview with Resize & Validation Overlay Badge */}
             {imagePreview && (
-              <div className="rounded-2xl overflow-hidden border-2 border-teal-200 bg-slate-900 relative shadow-inner group">
-                <img 
-                  src={imagePreview} 
-                  alt="Leaf specimen" 
-                  className="w-full h-48 object-cover object-center"
-                />
-                <div className="absolute top-2 right-2 flex gap-1.5">
-                  <span className="bg-black/70 backdrop-blur-xs text-amber-300 text-[10px] font-black px-2 py-1 rounded-lg border border-white/20">
-                    📐 224 × 224 RGB
-                  </span>
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleReset();
-                    }}
-                    className="bg-rose-900/80 hover:bg-rose-900 backdrop-blur-xs text-white text-[11px] font-bold px-2 py-1 rounded-lg border border-white/20 transition-all"
-                  >
-                    ✕
-                  </button>
+              <div className="space-y-2">
+                <div className={`rounded-2xl overflow-hidden border-2 bg-slate-900 relative shadow-inner group transition-all ${
+                  nonLeafError 
+                    ? 'border-rose-500 ring-4 ring-rose-400/30' 
+                    : 'border-teal-200'
+                }`}>
+                  <img 
+                    src={imagePreview} 
+                    alt="Leaf specimen" 
+                    className="w-full h-48 object-cover object-center"
+                  />
+                  <div className="absolute top-2 right-2 flex gap-1.5">
+                    {nonLeafError ? (
+                      <span className="bg-rose-600 text-white text-[10px] font-black px-2.5 py-1 rounded-lg border border-rose-300 shadow-md inline-flex items-center gap-1">
+                        ⚠️ No Plant Leaf
+                      </span>
+                    ) : (
+                      <span className="bg-black/70 backdrop-blur-xs text-amber-300 text-[10px] font-black px-2 py-1 rounded-lg border border-white/20">
+                        📐 224 × 224 RGB
+                      </span>
+                    )}
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleReset();
+                      }}
+                      className="bg-rose-900/80 hover:bg-rose-900 backdrop-blur-xs text-white text-[11px] font-bold px-2 py-1 rounded-lg border border-white/20 transition-all"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                  <div className="absolute bottom-2 left-2 bg-black/70 backdrop-blur-xs text-white text-[10px] font-bold px-2.5 py-1 rounded-lg border border-white/20">
+                    📷 {fileName || 'Leaf Specimen'}
+                  </div>
                 </div>
-                <div className="absolute bottom-2 left-2 bg-black/70 backdrop-blur-xs text-white text-[10px] font-bold px-2.5 py-1 rounded-lg border border-white/20">
-                  📷 {fileName || 'Leaf Specimen'}
-                </div>
+
+                {/* Immediate Non-Plant Alert Banner */}
+                {nonLeafError && (
+                  <div className="bg-rose-50 border-2 border-rose-400 rounded-2xl p-3 text-xs text-rose-950 space-y-1 shadow-2xs animate-in fade-in duration-200">
+                    <div className="flex items-center gap-2 font-black text-rose-900">
+                      <AlertTriangle size={15} className="text-rose-600 shrink-0" />
+                      <span>No Plant Leaf Detected in Upload</span>
+                    </div>
+                    <p className="text-[11px] text-rose-800 font-semibold leading-relaxed">
+                      Please upload a clear photo of an affected plant leaf or select an example specimen below to run disease prediction.
+                    </p>
+                  </div>
+                )}
               </div>
             )}
 
