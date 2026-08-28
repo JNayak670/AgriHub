@@ -15,8 +15,10 @@ import {
 } from 'lucide-react';
 import { apiService } from '../services/apiService';
 import { getFertilizerDetails } from '../constants/fertilizerData';
+import { useLanguage } from '../context/LanguageContext';
 
 export default function Fertilizer() {
+  const { t } = useLanguage();
   // Calibrated default values matching Fertilizer.csv standard ranges
   const [form, setForm] = useState({ 
     Temperature: 28, 
@@ -93,13 +95,13 @@ export default function Fertilizer() {
       <div className="bg-gradient-to-r from-indigo-800 via-indigo-900 to-teal-900 rounded-3xl p-6 sm:p-8 text-white shadow-lg border-2 border-indigo-600 flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
         <div>
           <span className="bg-indigo-700/80 text-amber-300 text-xs font-black uppercase px-3 py-1 rounded-full border border-indigo-400 inline-block mb-2">
-            🧪 7-Fertilizer ML Recommendation System
+            {t('fertilizer.badge')}
           </span>
           <h1 className="text-2xl sm:text-4xl font-black tracking-tight text-white">
-            Smart Crop Fertilizer Prescription
+            {t('fertilizer.title')}
           </h1>
           <p className="text-indigo-100 text-xs sm:text-sm mt-1 max-w-xl font-medium">
-            Trained on 100,000 agricultural soil trials across 11 crop types and 5 soil structures. Get exact dosages for Urea, DAP, 10-26-26, 14-35-14, 17-17-17, 20-20, or 28-28.
+            {t('fertilizer.desc')}
           </p>
         </div>
 

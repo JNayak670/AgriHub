@@ -17,9 +17,11 @@ import {
   Sparkles
 } from 'lucide-react';
 import { apiService } from '../services/apiService';
+import { useLanguage } from '../context/LanguageContext';
 
 const WeatherDashboard = () => {
-  const [city, setCity] = useState('Kolkata');
+  const { t } = useLanguage();
+  const [city, setCity] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   
@@ -60,7 +62,7 @@ const WeatherDashboard = () => {
   ];
 
   const fetchWeather = async (targetCity = city) => {
-    if (!targetCity.trim()) return;
+    if (!targetCity || !targetCity.trim()) return;
     setLoading(true);
     setError(null);
 
@@ -77,13 +79,12 @@ const WeatherDashboard = () => {
     }
   };
 
-  useEffect(() => {
-    fetchWeather('Kolkata');
-  }, []);
-
+  // Auto-search turned OFF: only search when the user explicitly submits or clicks a city
   const handleSearch = (e) => {
     e.preventDefault();
-    fetchWeather(city);
+    if (city && city.trim()) {
+      fetchWeather(city);
+    }
   };
 
   // Weather Emoji Icon Resolver
@@ -148,17 +149,17 @@ const WeatherDashboard = () => {
         <div>
           <div className="flex items-center gap-2 mb-2">
             <span className="bg-sky-700/80 text-amber-300 text-xs font-black uppercase px-3 py-1 rounded-full border border-sky-400 inline-flex items-center gap-1.5">
-              <Sparkles size={12} /> Live Agro-Meteorological Station
+              <Sparkles size={12} /> {t('weather.badge')}
             </span>
             <span className="bg-emerald-500/20 text-emerald-300 text-[11px] font-bold px-2.5 py-0.5 rounded-full border border-emerald-400/30">
-              Auto Spell-Correction Active
+              Live Weather
             </span>
           </div>
           <h1 className="text-2xl sm:text-4xl font-black tracking-tight text-white">
-            Precision Farm Weather & Spray Advisory
+            {t('weather.title')}
           </h1>
           <p className="text-sky-100 text-xs sm:text-sm mt-1 max-w-xl font-medium">
-            Search any Indian village, mandi, district or misspelling (e.g. <em>"Kolkatta"</em>, <em>"Bnglre"</em>, <em>"Dilli"</em>) — automatically geocoded with live agro-climate metrics.
+            {t('weather.desc')}
           </p>
         </div>
 

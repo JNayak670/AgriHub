@@ -201,8 +201,18 @@ export const apiService = {
   },
 
   // 7. Crop Rotation (3-Phase Year-Round Engine)
-  getCropRotation: async (payload = { current_crop: 'Rice' }) => {
-    const data = typeof payload === 'string' ? { current_crop: payload } : payload;
+  getCropRotation: async (payload = { current_crop: 'Rice' }, season, soil_type, irrigation) => {
+    let data;
+    if (typeof payload === 'string') {
+      data = {
+        current_crop: payload,
+        season: season || 'Kharif (Monsoon)',
+        soil_type: soil_type || 'Loamy',
+        irrigation: irrigation || 'Assured Irrigation'
+      };
+    } else {
+      data = payload || { current_crop: 'Rice' };
+    }
     const crop = data.current_crop || 'Rice';
     telemetry.track('ADVISORY', `🔄 Fetching Crop Rotation Advisory for "${crop}"`, data);
     try {
@@ -257,6 +267,16 @@ export const apiService = {
         }
       };
     }
+  },
+
+  getRotationPlan: async (currentCrop = 'Rice', season = 'Kharif (Monsoon)', soilType = 'Loamy', irrigation = 'Assured Irrigation') => {
+    const payload = typeof currentCrop === 'object' ? currentCrop : {
+      current_crop: currentCrop,
+      season,
+      soil_type: soilType,
+      irrigation
+    };
+    return apiService.getCropRotation(payload);
   },
 
   // 8. Land Preparation Guide

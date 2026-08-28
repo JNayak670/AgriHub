@@ -18,8 +18,10 @@ import {
 } from 'lucide-react';
 import { apiService } from '../services/apiService';
 import { getCropLabelWithIcon } from '../constants/cropIcons';
+import { useLanguage } from '../context/LanguageContext';
 
 export default function Rotation() {
+  const { t } = useLanguage();
   const [form, setForm] = useState({
     current_crop: 'Rice',
     season: 'Kharif (Monsoon)',
@@ -68,11 +70,16 @@ export default function Rotation() {
   const fetchRotationPlan = async (customPayload) => {
     const payload = customPayload || form;
     setLoading(true);
-    setResult(null);
     try {
-      const data = await apiService.getCropRotation(payload);
+      const data = await apiService.getRotationPlan(
+        payload.current_crop,
+        payload.season,
+        payload.soil_type,
+        payload.irrigation
+      );
       setResult(data);
-    } catch (e) {
+    } catch (err) {
+      console.error("Error fetching rotation plan:", err);
       setResult({ error: 'Failed to generate rotation plan. Please try again.' });
     } finally {
       setLoading(false);
@@ -102,17 +109,17 @@ export default function Rotation() {
         <div>
           <div className="flex items-center gap-2 mb-2">
             <span className="bg-teal-700/80 text-amber-300 text-xs font-black uppercase px-3 py-1 rounded-full border border-teal-400 inline-flex items-center gap-1.5">
-              <RotateCw size={13} /> ICAR 3-Phase Crop Rotation Engine
+              <RotateCw size={13} /> {t('rotation.badge')}
             </span>
             <span className="bg-emerald-500/20 text-emerald-300 text-[11px] font-bold px-2.5 py-0.5 rounded-full border border-emerald-400/30">
-              Soil Rejuvenation Active
+              Soil Rejuvenation
             </span>
           </div>
           <h1 className="text-2xl sm:text-4xl font-black tracking-tight text-white">
-            Precision 3-Phase Crop Rotation Planner
+            {t('rotation.title')}
           </h1>
           <p className="text-teal-100 text-xs sm:text-sm mt-1 max-w-2xl font-medium leading-relaxed">
-            Eliminate soil fatigue, fix 40–60 kg/ha organic nitrogen naturally, break nematode & borer pest lifecycles, and cut chemical fertilizer bills by 30%–45%.
+            {t('rotation.desc')}
           </p>
         </div>
 

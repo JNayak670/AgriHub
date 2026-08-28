@@ -32,6 +32,7 @@ import {
 } from 'lucide-react';
 import { telemetry } from '../services/telemetry';
 import { apiService } from '../services/apiService';
+import { useLanguage } from '../context/LanguageContext';
 
 // Comprehensive Plant Disease Diagnostic Database (ICAR & SAU Guidelines)
 const diseaseDatabase = {
@@ -421,6 +422,7 @@ const diseaseThemes = {
 };
 
 export default function PlantDisease() {
+  const { t } = useLanguage();
   const [selectedImage, setSelectedImage] = useState(null);
   const [imagePreview, setImagePreview] = useState(null);
   const [fileName, setFileName] = useState('');
@@ -1076,17 +1078,17 @@ export default function PlantDisease() {
         <div>
           <div className="flex flex-wrap items-center gap-2 mb-2">
             <span className="bg-teal-700/80 text-amber-300 text-xs font-black uppercase px-3 py-1 rounded-full border border-teal-400 inline-flex items-center gap-1.5">
-              <Microscope size={13} /> ICAR Computer Vision Pathology Engine
+              <Microscope size={13} /> {t('disease.badge')}
             </span>
             <span className="bg-emerald-500/20 text-emerald-300 text-[11px] font-bold px-2.5 py-0.5 rounded-full border border-emerald-400/30">
-              🔮 6-Stage Prediction Process Active
+              🔮 6-Stage Prediction Process
             </span>
           </div>
           <h1 className="text-2xl sm:text-4xl font-black tracking-tight text-white">
-            Precision Plant Disease Detection & AI Prediction
+            {t('disease.title')}
           </h1>
           <p className="text-teal-100 text-xs sm:text-sm mt-1 max-w-2xl font-medium leading-relaxed">
-            Multi-class deep learning prediction: Resizes leaf photos to 224×224, applies RGB tensor preprocessing, computes exact class probabilities, selects highest probability prediction, and prescribes ICAR remedies.
+            {t('disease.desc')}
           </p>
         </div>
 

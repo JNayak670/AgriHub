@@ -12,10 +12,12 @@ import { storageService } from '../services/storageService';
 import { getCropLabelWithIcon } from '../constants/cropIcons';
 import LandModal from './LandModal';
 import CropPredictorModal from './CropPredictorModal';
+import { useLanguage } from '../context/LanguageContext';
 
 const COLLECTION_KEY = 'agrihub_lands';
 
 export default function LandDashboard() {
+  const { t } = useLanguage();
   const [lands, setLands] = useState([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedSoilFilter, setSelectedSoilFilter] = useState('All');
@@ -38,7 +40,7 @@ export default function LandDashboard() {
   }, []);
 
   const handleDelete = (id) => {
-    if (window.confirm("Do you want to remove this farm plot?")) {
+    if (window.confirm(t('common.confirmDelete'))) {
       storageService.remove(COLLECTION_KEY, id)
         .then(() => {
           setLands((prev) => prev.filter((item) => item._id !== id));
@@ -83,21 +85,21 @@ export default function LandDashboard() {
       <div className="bg-gradient-to-r from-emerald-800 to-teal-900 rounded-3xl p-6 sm:p-8 text-white shadow-lg border-2 border-emerald-600 flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
         <div>
           <span className="bg-emerald-700/80 text-amber-300 text-xs font-black uppercase px-3 py-1 rounded-full border border-emerald-400 inline-block mb-2">
-            📍 My Farm Plots
+            {t('dashboard.badge')}
           </span>
           <h1 className="text-2xl sm:text-4xl font-black tracking-tight text-white">
-            Farm Plots & Soil Health
+            {t('dashboard.title')}
           </h1>
           <p className="text-emerald-100 text-xs sm:text-sm mt-1 max-w-xl font-medium">
-            Manage your land plots, acreage, soil types, and running crops in one simple place.
+            {t('dashboard.desc')}
           </p>
         </div>
 
         <button
           onClick={handleAddNew}
-          className="bg-amber-400 hover:bg-amber-300 text-emerald-950 font-black px-6 py-3.5 rounded-2xl shadow-lg flex items-center gap-2 text-sm sm:text-base transition-all hover:scale-105"
+          className="bg-amber-400 hover:bg-amber-300 text-emerald-950 font-black px-6 py-3.5 rounded-2xl shadow-lg flex items-center gap-2 text-sm sm:text-base transition-all hover:scale-105 cursor-pointer"
         >
-          <Plus size={20} className="stroke-[3]" /> + Add New Plot
+          <Plus size={20} className="stroke-[3]" /> {t('dashboard.btnAdd')}
         </button>
       </div>
 

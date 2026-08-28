@@ -17,7 +17,7 @@ body {
     radial-gradient(at 80% 100%, rgba(16, 185, 129, 0.08) 0px, transparent 50%),
     radial-gradient(at 0% 100%, rgba(99, 102, 241, 0.06) 0px, transparent 45%);
   background-attachment: fixed;
-  font-family: 'Plus Jakarta Sans', 'Outfit', system-ui, -apple-system, sans-serif;
+  font-family: 'Hind Siliguri', 'Noto Sans Bengali', 'Plus Jakarta Sans', 'Outfit', system-ui, -apple-system, sans-serif;
   color: #0f172a;
   min-height: 100vh;
   margin: 0;
@@ -108,4 +108,34 @@ input[type="range"]::-moz-range-thumb {
 
 .animate-float {
   animation: float 4s ease-in-out infinite;
+}
+
+/* Google Translate Auto-Translator clean styling */
+.goog-te-banner-frame,
+.goog-te-banner-frame.skiptranslate,
+iframe.goog-te-banner-frame,
+#goog-gt-tt,
+.goog-tooltip,
+.goog-tooltip:hover {
+  display: none !important;
+  visibility: hidden !important;
+}
+
+body {
+  top: 0px !important;
+  position: static !important;
+}
+
+#google_translate_element {
+  display: none !important;
+}
+
+.goog-text-highlight {
+  background-color: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+.skiptranslate > iframe {
+  display: none !important;
 }

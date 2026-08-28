@@ -8,8 +8,10 @@ import {
 } from 'lucide-react';
 import { apiService } from '../services/apiService';
 import { getCropLabelWithIcon } from '../constants/cropIcons';
+import { useLanguage } from '../context/LanguageContext';
 
 export default function Calendar() {
+  const { t } = useLanguage();
   const [form, setForm] = useState({ region: 'South India', crop: 'Rice' });
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -40,13 +42,13 @@ export default function Calendar() {
       <div className="bg-gradient-to-r from-blue-800 to-emerald-900 rounded-3xl p-6 sm:p-8 text-white shadow-lg border-2 border-blue-600 flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
         <div>
           <span className="bg-blue-700/80 text-amber-300 text-xs font-black uppercase px-3 py-1 rounded-full border border-blue-400 inline-block mb-2">
-            🗓️ Sowing & Harvest Calendar
+            {t('calendar.badge')}
           </span>
           <h1 className="text-2xl sm:text-4xl font-black tracking-tight text-white">
-            When Should I Sow and Harvest?
+            {t('calendar.title')}
           </h1>
           <p className="text-blue-100 text-xs sm:text-sm mt-1 max-w-xl font-medium">
-            Know the best months for seed sowing, critical watering days, total crop duration, and peak harvest windows for your region.
+            {t('calendar.desc')}
           </p>
         </div>
 

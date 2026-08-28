@@ -15,8 +15,10 @@ import {
 } from 'lucide-react';
 import { apiService } from '../services/apiService';
 import { getCropOnlyIcon, getCropLabelWithIcon, CROP_DESCRIPTIONS } from '../constants/cropIcons';
+import { useLanguage } from '../context/LanguageContext';
 
 export default function CropRecommend() {
+  const { t } = useLanguage();
   // Calibrated default values matching Crop_recommendation.csv standard ranges
   const [form, setForm] = useState({ 
     N: 75, 
@@ -55,20 +57,20 @@ export default function CropRecommend() {
       <div className="bg-gradient-to-r from-emerald-800 via-teal-900 to-forest-900 rounded-3xl p-6 sm:p-8 text-white shadow-lg border-2 border-emerald-600 flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
         <div>
           <span className="bg-emerald-700/80 text-amber-300 text-xs font-black uppercase px-3 py-1 rounded-full border border-emerald-500 inline-block mb-2">
-            🌱 22-Crop ML Recommendation Engine
+            {t('cropRecommend.badge')}
           </span>
           <h1 className="text-2xl sm:text-4xl font-black tracking-tight text-white">
-            Which Crop Should I Grow?
+            {t('cropRecommend.title')}
           </h1>
           <p className="text-emerald-100 text-xs sm:text-sm mt-1 max-w-xl font-medium">
-            Trained on 2,200 agro-climatic records for 22 crops. Enter your N-P-K nutrients, soil pH, and weather conditions.
+            {t('cropRecommend.desc')}
           </p>
         </div>
 
         {/* Quick Season Presets */}
         <div className="bg-emerald-900/60 p-4 rounded-2xl border border-emerald-500/40 w-full md:w-auto">
           <span className="text-xs font-black text-amber-300 block uppercase tracking-wider mb-2">
-            ⚡ Calibrated Agro Presets:
+            {t('cropRecommend.presetsTitle')}
           </span>
           <div className="grid grid-cols-2 gap-2">
             <button 
@@ -76,28 +78,28 @@ export default function CropRecommend() {
               onClick={() => applyPreset(90, 45, 40, 6.5, 27.0, 82.0, 220.0)}
               className="text-xs font-bold bg-white/15 hover:bg-white/25 text-white px-3 py-1.5 rounded-xl transition-all border border-white/10 text-left"
             >
-              🌧️ Monsoon (Rice / Jute)
+              {t('cropRecommend.presetMonsoon')}
             </button>
             <button 
               type="button" 
               onClick={() => applyPreset(40, 65, 80, 7.0, 18.0, 55.0, 65.0)}
               className="text-xs font-bold bg-white/15 hover:bg-white/25 text-white px-3 py-1.5 rounded-xl transition-all border border-white/10 text-left"
             >
-              ❄️ Winter (Chickpea / Lentil)
+              {t('cropRecommend.presetWinter')}
             </button>
             <button 
               type="button" 
               onClick={() => applyPreset(35, 25, 20, 7.5, 34.0, 45.0, 45.0)}
               className="text-xs font-bold bg-white/15 hover:bg-white/25 text-white px-3 py-1.5 rounded-xl transition-all border border-white/10 text-left"
             >
-              ☀️ Arid (Mothbeans / Melons)
+              {t('cropRecommend.presetArid')}
             </button>
             <button 
               type="button" 
               onClick={() => applyPreset(120, 60, 55, 6.8, 28.0, 70.0, 160.0)}
               className="text-xs font-bold bg-white/15 hover:bg-white/25 text-white px-3 py-1.5 rounded-xl transition-all border border-white/10 text-left"
             >
-              ☁️ Cash Crop (Cotton / Coffee)
+              {t('cropRecommend.presetCash')}
             </button>
             <button 
               type="button" 
@@ -322,17 +324,17 @@ export default function CropRecommend() {
             <button 
               disabled={loading}
               type="submit" 
-              className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-black py-4 px-6 rounded-2xl transition-all shadow-lg flex justify-center items-center gap-2 text-base hover:scale-[1.01]"
+              className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-black py-4 px-6 rounded-2xl transition-all shadow-lg flex justify-center items-center gap-2 text-base hover:scale-[1.01] cursor-pointer"
             >
               {loading ? (
                 <div className="flex items-center gap-2">
                   <Loader2 className="animate-spin" size={20} />
-                  <span>Evaluating 22-Crop ML Decision Trees...</span>
+                  <span>{t('cropRecommend.calculating')}</span>
                 </div>
               ) : (
                 <>
                   <Sparkles size={18} className="text-amber-300" />
-                  <span>Predict Best Crop from 22 Species</span>
+                  <span>{t('cropRecommend.btnSubmit')}</span>
                 </>
               )}
             </button>
@@ -349,7 +351,7 @@ export default function CropRecommend() {
               <div>
                 <div className="flex items-center justify-between">
                   <span className="bg-amber-400 text-emerald-950 text-xs font-black uppercase px-3 py-1 rounded-full inline-block shadow-sm">
-                    Optimal ML Match
+                    {t('cropRecommend.resultBadge')}
                   </span>
                   <span className="bg-white/20 text-white text-[11px] font-black px-2.5 py-0.5 rounded-full backdrop-blur-sm">
                     22-Species Model
@@ -386,7 +388,7 @@ export default function CropRecommend() {
 
               <div className="mt-6 pt-4 border-t border-emerald-500/50 flex items-center justify-between text-xs text-emerald-200 font-bold">
                 <span className="flex items-center gap-1.5 text-amber-300">
-                  <CheckCircle2 size={16} /> Verified Agro-Recommendation
+                  <CheckCircle2 size={16} /> {t('disease.accuracyBadge')}
                 </span>
                 <span>AgriHub Kisan AI</span>
               </div>
@@ -397,9 +399,9 @@ export default function CropRecommend() {
               <div className="w-16 h-16 bg-emerald-100 text-emerald-700 rounded-3xl flex items-center justify-center text-3xl mb-4">
                 🌾
               </div>
-              <h3 className="text-xl font-black text-emerald-950">Ready to Find Your Crop</h3>
+              <h3 className="text-xl font-black text-emerald-950">{t('cropRecommend.resultTitle')}</h3>
               <p className="text-slate-600 text-xs sm:text-sm mt-2 max-w-xs font-medium">
-                Adjust the calibrated sliders on the left or tap a preset to test any of the 22 agricultural crop species.
+                {t('cropRecommend.desc')}
               </p>
             </div>
           )}

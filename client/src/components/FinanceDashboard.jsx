@@ -10,10 +10,12 @@ import {
   ArrowDownRight
 } from 'lucide-react';
 import { storageService } from '../services/storageService';
+import { useLanguage } from '../context/LanguageContext';
 
 const COLLECTION_KEY = 'agrihub_transactions';
 
 const FinanceDashboard = () => {
+  const { t } = useLanguage();
   const [transactions, setTransactions] = useState([]);
   const [filterType, setFilterType] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
@@ -96,13 +98,13 @@ const FinanceDashboard = () => {
       <div className="bg-gradient-to-r from-emerald-800 to-teal-900 rounded-3xl p-6 sm:p-8 text-white shadow-lg border-2 border-emerald-600 flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
         <div>
           <span className="bg-emerald-700/80 text-amber-300 text-xs font-black uppercase px-3 py-1 rounded-full border border-emerald-400 inline-block mb-2">
-            📒 My Farm Khata & Ledger
+            {t('finances.badge')}
           </span>
           <h1 className="text-2xl sm:text-4xl font-black tracking-tight text-white">
-            Farm Income & Expense Khata
+            {t('finances.title')}
           </h1>
           <p className="text-emerald-100 text-xs sm:text-sm mt-1 max-w-xl font-medium">
-            Keep simple daily records of crop sales, seeds, fertilizers, and labor costs to see your exact seasonal profit.
+            {t('finances.desc')}
           </p>
         </div>
 
