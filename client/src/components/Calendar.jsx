@@ -39,7 +39,7 @@ export default function Calendar() {
     <div className="space-y-6 animate-in fade-in duration-300 max-w-7xl mx-auto">
       
       {/* Header Banner */}
-      <div className="bg-gradient-to-r from-blue-800 to-emerald-900 rounded-3xl p-6 sm:p-8 text-white shadow-lg border-2 border-blue-600 flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
+      <div translate="no" className="notranslate bg-gradient-to-r from-blue-800 to-emerald-900 rounded-3xl p-6 sm:p-8 text-white shadow-lg border-2 border-blue-600 flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
         <div>
           <span className="bg-blue-700/80 text-amber-300 text-xs font-black uppercase px-3 py-1 rounded-full border border-blue-400 inline-block mb-2">
             {t('calendar.badge')}
@@ -47,7 +47,7 @@ export default function Calendar() {
           <h1 className="text-2xl sm:text-4xl font-black tracking-tight text-white">
             {t('calendar.title')}
           </h1>
-          <p className="text-blue-100 text-xs sm:text-sm mt-1 max-w-xl font-medium">
+          <p translate="no" className="notranslate text-blue-100 text-xs sm:text-sm mt-1 max-w-xl font-medium">
             {t('calendar.desc')}
           </p>
         </div>
@@ -55,8 +55,8 @@ export default function Calendar() {
         <div className="bg-blue-950/60 p-4 rounded-2xl border border-blue-400/40 text-xs text-blue-100 flex items-center gap-3">
           <span className="text-3xl">🗓️</span>
           <div>
-            <span className="font-bold text-white block">Timely Sowing</span>
-            <span>Right planting dates protect from pest attacks.</span>
+            <span className="font-bold text-white block">{t('calendar.rightCardTitle', 'Timely Sowing')}</span>
+            <span>{t('calendar.rightCardDesc', 'Right planting dates protect from pest attacks.')}</span>
           </div>
         </div>
       </div>

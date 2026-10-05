@@ -162,7 +162,133 @@ const CITY_ALIASES = {
   'maharashtra': 'mumbai',
   'karnataka': 'bengaluru',
   'tamilnadu': 'chennai',
-  'tamil nadu': 'chennai'
+  'tamil nadu': 'chennai',
+
+  // Bengali & Hindi City Aliases
+  'পুনে': 'pune',
+  'পুণে': 'pune',
+  'পুনা': 'pune',
+  'पुणे': 'pune',
+  'पुना': 'pune',
+  'কলকাতা': 'kolkata',
+  'কলিকাতা': 'kolkata',
+  'कोलकाता': 'kolkata',
+  'कलकत्ता': 'kolkata',
+  'বর্ধমান': 'bardhaman',
+  'বর্ধ্মান': 'bardhaman',
+  'बर्धमान': 'bardhaman',
+  'বর্দ্ধমান': 'bardhaman',
+  'মুম্বাই': 'mumbai',
+  'মুম্বই': 'mumbai',
+  'मुंबई': 'mumbai',
+  'बंबई': 'mumbai',
+  'দিল্লি': 'delhi',
+  'দিল্লী': 'delhi',
+  'दिल्ली': 'delhi',
+  'नई दिल्ली': 'delhi',
+  'বেঙ্গালুরু': 'bengaluru',
+  'ব্যাঙ্গালোর': 'bengaluru',
+  'बेंगलुरु': 'bengaluru',
+  'बैंगलोर': 'bengaluru',
+  'হায়দ্রাবাদ': 'hyderabad',
+  'हैदराबाद': 'hyderabad',
+  'চেন্নাই': 'chennai',
+  'चेन्नई': 'chennai',
+  'মাদ্রাজ': 'chennai',
+  'मद्रास': 'chennai',
+  'আহমেদাবাদ': 'ahmedabad',
+  'अहमदाबाद': 'ahmedabad',
+  'জয়পুর': 'jaipur',
+  'जयपुर': 'jaipur',
+  'লখনউ': 'lucknow',
+  'लखनऊ': 'lucknow',
+  'পাটনা': 'patna',
+  'पटना': 'patna',
+  'নাগপুর': 'nagpur',
+  'नागपुर': 'nagpur',
+  'নাসিক': 'nashik',
+  'नासिक': 'nashik',
+  'লুধিয়ানা': 'ludhiana',
+  'लुधियाना': 'ludhiana',
+  'অমৃতসর': 'amritsar',
+  'अमृतसर': 'amritsar',
+  'শিলিগুড়ি': 'siliguri',
+  'सिलीगुड़ी': 'siliguri',
+  'মালদা': 'malda',
+  'মালদহ': 'malda',
+  'मालदा': 'malda',
+  'দুর্গাপুর': 'durgapur',
+  'दुर्गापुर': 'durgapur',
+  'আসানসোল': 'asansol',
+  'आसनसोल': 'asansol',
+  'খড়গপুর': 'kharagpur',
+  'खड़गपुर': 'kharagpur',
+  'বহরমপুর': 'berhampore',
+  'बहरमपुर': 'berhampore',
+  'ভোপাল': 'bhopal',
+  'भोपाल': 'bhopal',
+  'ইন্দোর': 'indore',
+  'इंदौर': 'indore',
+  'বারাণসী': 'varanasi',
+  'বেনারস': 'varanasi',
+  'वाराणसी': 'varanasi',
+  'बनारस': 'varanasi',
+  'কানপুর': 'kanpur',
+  'कानपुर': 'kanpur',
+  'আগ্রা': 'agra',
+  'आगरा': 'agra',
+  'চণ্ডীগড়': 'chandigarh',
+  'चंडीगढ़': 'chandigarh',
+  'কোয়েম্বাটুর': 'coimbatore',
+  'कोयंबटूर': 'coimbatore',
+  'মাদুরাই': 'madurai',
+  'मदुरै': 'madurai',
+  'কোচি': 'kochi',
+  'कोच्चि': 'kochi',
+  'তিরুবনন্তপুরম': 'thiruvananthapuram',
+  'तिरुवनंतपुरम': 'thiruvananthapuram',
+  'ভুবনেশ্বর': 'bhubaneswar',
+  'भुवनेश्वर': 'bhubaneswar',
+  'কটক': 'cuttack',
+  'कटक': 'cuttack',
+  'রায়পুর': 'raipur',
+  'रायपुर': 'raipur',
+  'রাঁচি': 'ranchi',
+  'राँची': 'ranchi',
+  'গুয়াহাটি': 'guwahati',
+  'गुवाहाटी': 'guwahati',
+  'দেরাদুন': 'dehradun',
+  'देहरादून': 'dehradun',
+  'হরিদ্বার': 'haridwar',
+  'हरिद्वार': 'haridwar',
+  'শিমলা': 'shimla',
+  'शिमला': 'shimla',
+  'শ্রীনগর': 'srinagar',
+  'श्रीनगर': 'srinagar',
+  'জম্মু': 'jammu',
+  'जम्मू': 'jammu',
+  'মথুরা': 'mathura',
+  'मथुरा': 'mathura',
+  'প্রয়াগরাজ': 'prayagraj',
+  'ইলাহাবাদ': 'prayagraj',
+  'प्रयागराज': 'prayagraj',
+  'इलाहाबाद': 'prayagraj',
+  'গোরখপুর': 'gorakhpur',
+  'गोरखपुर': 'gorakhpur',
+  'মীরট': 'meerut',
+  'मेरठ': 'meerut',
+  'মেদিনীপুর': 'midnapore',
+  'मेदनीपुर': 'midnapore',
+  'হাওড়া': 'howrah',
+  'हावड़ा': 'howrah',
+  'মুর্শিদাবাদ': 'murshidabad',
+  'বীরভূম': 'birbhum',
+  'বাঁকুড়া': 'bankura',
+  'পুরুলিয়া': 'purulia',
+  'হুগলি': 'hooghly',
+  'নদিয়া': 'nadia',
+  'জলপাইগুড়ি': 'jalpaiguri',
+  'দার্জিলিং': 'darjeeling'
 };
 
 // 3. Levenshtein Distance Algorithm for Dynamic Spelling Correction
@@ -199,38 +325,64 @@ export function correctCitySpelling(rawInput) {
     return { corrected: 'Kolkata', wasCorrected: false, original: rawInput };
   }
 
-  const clean = rawInput.trim().toLowerCase().replace(/[^a-z\s]/g, '');
-  if (!clean) {
+  const rawLower = rawInput.trim().toLowerCase();
+  if (!rawLower) {
     return { corrected: 'Kolkata', wasCorrected: false, original: rawInput };
   }
 
-  // 1. Exact alias match (e.g. "kolkatta" -> "kolkata")
-  if (CITY_ALIASES[clean]) {
-    const canonicalKey = CITY_ALIASES[clean];
+  // 1. Direct match in multilingual / transliteration alias dictionary
+  if (CITY_ALIASES[rawLower]) {
+    const canonicalKey = CITY_ALIASES[rawLower];
     const canonicalCity = INDIAN_CITIES_GEO[canonicalKey]?.name || (canonicalKey.charAt(0).toUpperCase() + canonicalKey.slice(1));
     return {
       corrected: canonicalCity,
       canonicalKey,
-      wasCorrected: clean !== canonicalKey,
+      wasCorrected: rawLower !== canonicalKey,
       original: rawInput.trim(),
       method: 'alias'
     };
   }
 
-  // 2. Exact match in canonical database
-  if (INDIAN_CITIES_GEO[clean]) {
+  // 2. Direct match in canonical database
+  if (INDIAN_CITIES_GEO[rawLower]) {
     return {
-      corrected: INDIAN_CITIES_GEO[clean].name,
-      canonicalKey: clean,
+      corrected: INDIAN_CITIES_GEO[rawLower].name,
+      canonicalKey: rawLower,
       wasCorrected: false,
       original: rawInput.trim(),
       method: 'exact'
     };
   }
 
-  // 3. Substring / Prefix match
+  // 3. Clean Latin string for fuzzy matching (only strip if English/Latin characters exist)
+  const clean = rawLower.replace(/[^a-z\s]/g, '').trim();
+
+  if (clean && CITY_ALIASES[clean]) {
+    const canonicalKey = CITY_ALIASES[clean];
+    const canonicalCity = INDIAN_CITIES_GEO[canonicalKey]?.name || (canonicalKey.charAt(0).toUpperCase() + canonicalKey.slice(1));
+    return {
+      corrected: canonicalCity,
+      canonicalKey,
+      wasCorrected: true,
+      original: rawInput.trim(),
+      method: 'alias_clean'
+    };
+  }
+
+  if (clean && INDIAN_CITIES_GEO[clean]) {
+    return {
+      corrected: INDIAN_CITIES_GEO[clean].name,
+      canonicalKey: clean,
+      wasCorrected: false,
+      original: rawInput.trim(),
+      method: 'exact_clean'
+    };
+  }
+
+  // 4. Substring / Prefix match
   const allKeys = Object.keys(INDIAN_CITIES_GEO);
-  const subMatch = allKeys.find(k => k.startsWith(clean) || clean.startsWith(k));
+  const searchKey = clean || rawLower;
+  const subMatch = allKeys.find(k => k.startsWith(searchKey) || searchKey.startsWith(k));
   if (subMatch) {
     return {
       corrected: INDIAN_CITIES_GEO[subMatch].name,
@@ -288,12 +440,48 @@ export function correctCitySpelling(rawInput) {
  * Resolves city name to exact coordinates using OpenWeather Geocoding API or offline Indian coordinate database
  */
 export async function geocodeCity(cityName, apiKey) {
-  const lowerKey = cityName.toLowerCase().trim();
+  if (!cityName) {
+    return { lat: 22.5726, lon: 88.3639, name: 'Kolkata', state: 'West Bengal', country: 'IN', source: 'default' };
+  }
 
-  // A. Try OpenWeather Direct Geocoding API if key available
+  // Extract base city name if query contains commas like "Kolkata, West Bengal, India"
+  const cleanCity = cityName.split(',')[0].trim();
+  const lowerKey = cleanCity.toLowerCase().trim();
+
+  // 1. Check multilingual / transliteration alias dictionary first (handles Bengali, Hindi & misspellings)
+  const resolvedKey = CITY_ALIASES[lowerKey] || lowerKey;
+
+  // 2. Offline Local Indian Geospatial Database (Immediate exact match for 150+ hubs)
+  if (INDIAN_CITIES_GEO[resolvedKey]) {
+    const local = INDIAN_CITIES_GEO[resolvedKey];
+    return {
+      lat: local.lat,
+      lon: local.lon,
+      name: local.name,
+      state: local.state,
+      country: local.country,
+      source: 'offline_indian_geo_db'
+    };
+  }
+
+  // Also check if any key in INDIAN_CITIES_GEO matches the English canonical name
+  const canonicalLookup = cleanCity.toLowerCase();
+  if (INDIAN_CITIES_GEO[canonicalLookup]) {
+    const local = INDIAN_CITIES_GEO[canonicalLookup];
+    return {
+      lat: local.lat,
+      lon: local.lon,
+      name: local.name,
+      state: local.state,
+      country: local.country,
+      source: 'offline_indian_geo_db'
+    };
+  }
+
+  // 2. Try OpenWeather Direct Geocoding API if key available
   if (apiKey && apiKey !== 'XXXXXXXXXX' && apiKey.length > 10) {
     try {
-      const geoUrl = `http://api.openweathermap.org/geo/1.0/direct?q=${encodeURIComponent(cityName)},IN&limit=1&appid=${apiKey}`;
+      const geoUrl = `http://api.openweathermap.org/geo/1.0/direct?q=${encodeURIComponent(cleanCity)},IN&limit=1&appid=${apiKey}`;
       const geoRes = await axios.get(geoUrl, { timeout: 3500 });
       
       if (geoRes.data && geoRes.data.length > 0) {
@@ -310,19 +498,6 @@ export async function geocodeCity(cityName, apiKey) {
     } catch (err) {
       // Fallback below
     }
-  }
-
-  // B. Offline Local Indian Geospatial Database
-  if (INDIAN_CITIES_GEO[lowerKey]) {
-    const local = INDIAN_CITIES_GEO[lowerKey];
-    return {
-      lat: local.lat,
-      lon: local.lon,
-      name: local.name,
-      state: local.state,
-      country: local.country,
-      source: 'offline_indian_geo_db'
-    };
   }
 
   // C. Fallback coordinate generation for arbitrary location

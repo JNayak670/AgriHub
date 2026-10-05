@@ -1,0 +1,425 @@
+// Source: Adapted with Google Maps Platform Code Assist
+// client/src/components/GooglePlaceAutocomplete.jsx
+import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { Search, MapPin, Loader2, X, Compass } from 'lucide-react';
+import { useMapsLibrary } from '@vis.gl/react-google-maps';
+import { searchPlacesFallback } from '../constants/indianPlaces';
+import { useLanguage } from '../context/LanguageContext';
+
+const GooglePlaceAutocomplete = ({ onPlaceSelect, initialValue = '', disabled = false }) => {
+  const { t, language } = useLanguage();
+  const [query, setQuery] = useState(initialValue);
+  const [suggestions, setSuggestions] = useState([]);
+  const [isOpen, setIsOpen] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [selectedIndex, setSelectedIndex] = useState(-1);
+  const [sessionToken, setSessionToken] = useState(null);
+
+  const containerRef = useRef(null);
+  const inputRef = useRef(null);
+  const debounceTimerRef = useRef(null);
+
+  // Load Google Maps 'places' library
+  let placesLib = null;
+  try {
+    placesLib = useMapsLibrary('places');
+  } catch (err) {
+    placesLib = null;
+  }
+
+  // Initialize or reset Google Places Session Token
+  useEffect(() => {
+    if (placesLib && placesLib.AutocompleteSessionToken) {
+      try {
+        setSessionToken(new placesLib.AutocompleteSessionToken());
+      } catch (e) {
+        console.warn('Google Places SessionToken init:', e);
+      }
+    }
+  }, [placesLib]);
+
+  // Sync initial value when it changes externally (e.g. clicking Quick City pill)
+  useEffect(() => {
+    if (initialValue && initialValue !== query) {
+      if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
+      setQuery(initialValue);
+      setSuggestions([]);
+      setIsOpen(false);
+    }
+  }, [initialValue]);
+
+  // Handle outside clicks to close dropdown
+  useEffect(() => {
+    const handleOutsideClick = (e) => {
+      if (containerRef.current && !containerRef.current.contains(e.target)) {
+        setIsOpen(false);
+        setSuggestions([]);
+      }
+    };
+    document.addEventListener('mousedown', handleOutsideClick);
+    return () => document.removeEventListener('mousedown', handleOutsideClick);
+  }, []);
+
+  // Cleanup timer on unmount
+  useEffect(() => {
+    return () => {
+      if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
+    };
+  }, []);
+
+  // Core suggestion search logic — only invoked when the user physically types in the input
+  const searchPlaces = useCallback(async (inputText) => {
+    const trimmed = (inputText || '').trim();
+    if (!trimmed || trimmed.length < 2) {
+      setSuggestions([]);
+      setIsOpen(false);
+      setLoading(false);
+      return;
+    }
+
+    setLoading(true);
+
+    // Strategy 1: Google Maps Places API (New)
+    if (placesLib && placesLib.AutocompleteSuggestion) {
+      try {
+        const req = {
+          input: trimmed,
+          region: 'in', // Bias towards India
+        };
+        if (sessionToken) {
+          req.sessionToken = sessionToken;
+        }
+
+        const response = await placesLib.AutocompleteSuggestion.fetchAutocompleteSuggestions(req);
+        const rawSuggestions = response?.suggestions || [];
+
+        if (rawSuggestions.length > 0) {
+          const mapped = rawSuggestions.map((s) => {
+            const pred = s.placePrediction;
+            return {
+              id: pred?.placeId || Math.random().toString(),
+              mainText: pred?.mainText?.toString() || pred?.text?.toString() || trimmed,
+              secondaryText: pred?.secondaryText?.toString() || '',
+              isGoogle: true,
+              rawSuggestion: s
+            };
+          });
+          setSuggestions(mapped);
+          setIsOpen(true);
+          setLoading(false);
+          return;
+        }
+      } catch (apiErr) {
+        console.warn('Google Places fetchAutocompleteSuggestions error:', apiErr);
+      }
+    }
+
+    // Strategy 2: Google Maps AutocompleteService (legacy fallback)
+    if (placesLib && placesLib.AutocompleteService) {
+      try {
+        const service = new placesLib.AutocompleteService();
+        service.getPlacePredictions({ input: trimmed, componentRestrictions: { country: 'in' } }, (preds, status) => {
+          if (status === 'OK' && preds && preds.length > 0) {
+            const mapped = preds.map(p => ({
+              id: p.place_id,
+              mainText: p.structured_formatting?.main_text || p.description,
+              secondaryText: p.structured_formatting?.secondary_text || '',
+              isGoogle: true,
+              placeId: p.place_id
+            }));
+            setSuggestions(mapped);
+            setIsOpen(true);
+            setLoading(false);
+            return;
+          }
+        });
+      } catch (legacyErr) {
+        console.warn('Legacy AutocompleteService failed:', legacyErr);
+      }
+    }
+
+    // Strategy 3: Fast Local Indian Farming Districts & Hubs Database (Multilingual)
+    const localMatches = searchPlacesFallback(trimmed, language).map(item => ({
+      id: `local-${item.canonicalName || item.name}-${item.lat}`,
+      mainText: item.displayName || item.name,
+      canonicalName: item.canonicalName || item.name,
+      secondaryText: `${item.state}, ${item.country} • ${item.region}`,
+      lat: item.lat,
+      lon: item.lon,
+      isGoogle: false
+    }));
+
+    setSuggestions(localMatches);
+    setIsOpen(localMatches.length > 0);
+    setLoading(false);
+  }, [placesLib, sessionToken, language]);
+
+  // Handle user typing: debounce the search and display suggestions
+  const handleInputChange = (e) => {
+    const val = e.target.value;
+    setQuery(val);
+    setSelectedIndex(-1);
+
+    if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
+
+    if (!val || val.trim().length < 2) {
+      setSuggestions([]);
+      setIsOpen(false);
+      setLoading(false);
+      return;
+    }
+
+    debounceTimerRef.current = setTimeout(() => {
+      searchPlaces(val);
+    }, 250);
+  };
+
+  // Handle suggestion selection: instantly stop suggestions, fill input, and auto-fetch weather!
+  const handleSelectSuggestion = async (item) => {
+    // 1. Instantly STOP suggestions, clear dropdown, and dismiss focus
+    if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
+    setIsOpen(false);
+    setSuggestions([]);
+    setSelectedIndex(-1);
+    setQuery(item.mainText);
+    inputRef.current?.blur();
+
+    // 2. Pre-resolve coordinates from item or local database
+    let lat = item.lat || null;
+    let lon = item.lon || null;
+    let placeName = item.canonicalName || item.mainText;
+
+    if (!lat || !lon) {
+      const clean = item.mainText.split(',')[0].trim().toLowerCase();
+      const local = searchPlacesFallback(clean, language)[0];
+      if (local && local.lat && local.lon) {
+        lat = local.lat;
+        lon = local.lon;
+        placeName = local.canonicalName || local.displayName || placeName;
+      }
+    }
+
+    // 3. If Google Place prediction, attempt quick fetchFields with timeout
+    if (item.isGoogle && item.rawSuggestion?.placePrediction?.toPlace && (!lat || !lon)) {
+      setLoading(true);
+      try {
+        const place = item.rawSuggestion.placePrediction.toPlace();
+        await Promise.race([
+          place.fetchFields({
+            fields: ['displayName', 'formattedAddress', 'location'],
+            sessionToken: sessionToken || undefined
+          }),
+          new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 1500))
+        ]);
+
+        const rawLat = place.location?.lat;
+        const rawLng = place.location?.lng;
+        if (typeof rawLat === 'function') lat = rawLat.call(place.location);
+        else if (typeof rawLat === 'number') lat = rawLat;
+
+        if (typeof rawLng === 'function') lon = rawLng.call(place.location);
+        else if (typeof rawLng === 'number') lon = rawLng;
+
+        if (place.displayName) {
+          if (typeof place.displayName === 'string') {
+            placeName = place.displayName;
+          } else if (typeof place.displayName === 'object' && place.displayName !== null) {
+            placeName = place.displayName.text || place.displayName.name || placeName;
+          }
+        }
+
+        // Reset session token for next search session
+        if (placesLib && placesLib.AutocompleteSessionToken) {
+          try {
+            setSessionToken(new placesLib.AutocompleteSessionToken());
+          } catch (e) {}
+        }
+      } catch (err) {
+        console.warn('Place fields fetch fallback to geocoding:', err);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    // 4. Auto-fetch weather immediately!
+    if (onPlaceSelect) {
+      onPlaceSelect({
+        name: placeName,
+        address: item.secondaryText,
+        lat,
+        lon
+      });
+    }
+  };
+
+  // Keyboard navigation
+  const handleKeyDown = (e) => {
+    if (!isOpen || suggestions.length === 0) {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        if (query.trim() && onPlaceSelect) {
+          if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
+          setIsOpen(false);
+          setSuggestions([]);
+          inputRef.current?.blur();
+          onPlaceSelect({ name: query.trim(), lat: null, lon: null });
+        }
+      }
+      return;
+    }
+
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      setSelectedIndex((prev) => (prev < suggestions.length - 1 ? prev + 1 : 0));
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setSelectedIndex((prev) => (prev > 0 ? prev - 1 : suggestions.length - 1));
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      if (selectedIndex >= 0 && selectedIndex < suggestions.length) {
+        handleSelectSuggestion(suggestions[selectedIndex]);
+      } else if (query.trim() && onPlaceSelect) {
+        if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
+        setIsOpen(false);
+        setSuggestions([]);
+        inputRef.current?.blur();
+        onPlaceSelect({ name: query.trim(), lat: null, lon: null });
+      }
+    } else if (e.key === 'Escape') {
+      setIsOpen(false);
+      setSuggestions([]);
+    }
+  };
+
+  const handleClear = () => {
+    if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
+    setQuery('');
+    setSuggestions([]);
+    setIsOpen(false);
+    inputRef.current?.focus();
+  };
+
+  return (
+    <div ref={containerRef} translate="no" className="notranslate relative w-full">
+      <div className="relative flex items-center">
+        {/* Search icon */}
+        <div className="absolute left-4 top-1/2 -translate-y-1/2 text-sky-600 flex items-center pointer-events-none">
+          <Search size={18} />
+        </div>
+
+        {/* Place search input */}
+        <input
+          ref={inputRef}
+          type="text"
+          value={query}
+          onChange={handleInputChange}
+          onFocus={() => {
+            if (suggestions.length > 0) {
+              setIsOpen(true);
+            }
+          }}
+          onKeyDown={handleKeyDown}
+          placeholder={t('weather.searchPlaceholder', 'Search any place, city, district with Google Maps...')}
+          disabled={disabled}
+          className="w-full pl-11 pr-28 py-3.5 bg-sky-50/60 border-2 border-sky-300 hover:border-sky-400 focus:border-sky-600 rounded-2xl text-sm font-bold text-slate-900 focus:ring-4 focus:ring-sky-500/20 outline-none transition-all placeholder:text-slate-400 placeholder:font-medium shadow-xs"
+        />
+
+        {/* Right Action Icons: Spinner, Clear & Google Maps Badge */}
+        <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1.5">
+          {loading && <Loader2 className="animate-spin text-sky-600" size={16} />}
+
+          {query && (
+            <button
+              type="button"
+              onClick={handleClear}
+              className="p-1 text-slate-400 hover:text-slate-600 rounded-full hover:bg-sky-100 transition-colors"
+              title="Clear input"
+            >
+              <X size={15} />
+            </button>
+          )}
+
+          <span className="hidden sm:inline-flex items-center gap-1 bg-white/90 text-[10px] font-black uppercase tracking-wider text-sky-800 px-2 py-1 rounded-lg border border-sky-200 shadow-2xs">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+            Maps
+          </span>
+        </div>
+      </div>
+
+      {/* Google Maps Place Autocomplete Suggestions Dropdown */}
+      {isOpen && suggestions.length > 0 && (
+        <div className="absolute z-50 left-0 right-0 mt-2 bg-white/98 backdrop-blur-md border-2 border-sky-300 rounded-2xl shadow-2xl overflow-hidden animate-in fade-in slide-in-from-top-2 duration-150 divide-y divide-sky-100">
+          
+          {/* Header indicator */}
+          <div className="px-4 py-2 bg-gradient-to-r from-sky-50 to-teal-50 flex items-center justify-between text-[11px] font-bold text-sky-900 border-b border-sky-100">
+            <span className="flex items-center gap-1.5">
+              <Compass size={13} className="text-sky-600" />
+              Suggested Places (Google Maps)
+            </span>
+            <span className="text-[10px] text-slate-400 font-semibold">
+              Click to select & auto-fetch weather
+            </span>
+          </div>
+
+          {/* Suggestion list */}
+          <ul className="max-h-72 overflow-y-auto no-scrollbar py-1">
+            {suggestions.map((item, idx) => {
+              const isSelected = idx === selectedIndex;
+              return (
+                <li
+                  key={item.id || idx}
+                  onMouseDown={(e) => {
+                    // Prevent blur before selection fires
+                    e.preventDefault();
+                  }}
+                  onClick={() => handleSelectSuggestion(item)}
+                  onMouseEnter={() => setSelectedIndex(idx)}
+                  className={`px-4 py-3 cursor-pointer flex items-center gap-3 transition-colors ${
+                    isSelected ? 'bg-sky-100/90 text-sky-950 font-bold' : 'hover:bg-sky-50 text-slate-800'
+                  }`}
+                >
+                  <div className={`p-2 rounded-xl shrink-0 transition-colors ${
+                    isSelected ? 'bg-sky-600 text-white' : 'bg-sky-100 text-sky-700'
+                  }`}>
+                    <MapPin size={16} />
+                  </div>
+
+                  <div className="flex-1 min-w-0">
+                    <div className="text-sm font-bold text-slate-900 truncate flex items-center gap-2">
+                      <span>{item.mainText}</span>
+                      {item.isGoogle && (
+                        <span className="text-[9px] font-black uppercase tracking-wider bg-emerald-100 text-emerald-800 px-1.5 py-0.2 rounded">
+                          Google Place
+                        </span>
+                      )}
+                    </div>
+                    {item.secondaryText && (
+                      <div className="text-xs text-slate-500 font-medium truncate mt-0.5">
+                        {item.secondaryText}
+                      </div>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+
+          {/* Footer branding */}
+          <div className="px-4 py-2 bg-slate-50 flex items-center justify-between text-[10px] text-slate-500 font-medium">
+            <div className="flex items-center gap-1.5">
+              <span className="w-2 h-2 rounded-full bg-blue-500 inline-block" />
+              <span className="w-2 h-2 rounded-full bg-red-500 inline-block" />
+              <span className="w-2 h-2 rounded-full bg-yellow-500 inline-block" />
+              <span className="w-2 h-2 rounded-full bg-green-500 inline-block" />
+              <span className="font-bold text-slate-700">Google Maps Platform</span>
+            </div>
+            <span>Places API (New)</span>
+          </div>
+
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default GooglePlaceAutocomplete;

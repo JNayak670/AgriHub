@@ -95,7 +95,7 @@ const FinanceDashboard = () => {
     <div className="space-y-6 animate-in fade-in duration-300 max-w-7xl mx-auto">
       
       {/* Header Banner */}
-      <div className="bg-gradient-to-r from-emerald-800 to-teal-900 rounded-3xl p-6 sm:p-8 text-white shadow-lg border-2 border-emerald-600 flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
+      <div translate="no" className="notranslate bg-gradient-to-r from-emerald-800 to-teal-900 rounded-3xl p-6 sm:p-8 text-white shadow-lg border-2 border-emerald-600 flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
         <div>
           <span className="bg-emerald-700/80 text-amber-300 text-xs font-black uppercase px-3 py-1 rounded-full border border-emerald-400 inline-block mb-2">
             {t('finances.badge')}
@@ -103,7 +103,7 @@ const FinanceDashboard = () => {
           <h1 className="text-2xl sm:text-4xl font-black tracking-tight text-white">
             {t('finances.title')}
           </h1>
-          <p className="text-emerald-100 text-xs sm:text-sm mt-1 max-w-xl font-medium">
+          <p translate="no" className="notranslate text-emerald-100 text-xs sm:text-sm mt-1 max-w-xl font-medium">
             {t('finances.desc')}
           </p>
         </div>
@@ -111,8 +111,8 @@ const FinanceDashboard = () => {
         <div className="bg-emerald-950/60 p-4 rounded-2xl border border-emerald-400/40 text-xs text-emerald-100 flex items-center gap-3">
           <span className="text-3xl">💰</span>
           <div>
-            <span className="font-bold text-white block">Simple & 100% Private</span>
-            <span>Saved directly on your device.</span>
+            <span className="font-bold text-white block">{t('finances.rightCardTitle', 'Simple & 100% Private')}</span>
+            <span>{t('finances.rightCardDesc', 'Saved directly on your device.')}</span>
           </div>
         </div>
       </div>

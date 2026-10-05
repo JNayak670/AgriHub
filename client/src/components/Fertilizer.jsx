@@ -96,7 +96,7 @@ export default function Fertilizer() {
     <div className="space-y-6 animate-in fade-in duration-300 max-w-7xl mx-auto">
       
       {/* Header Banner */}
-      <div className="bg-gradient-to-r from-indigo-800 via-indigo-900 to-teal-900 rounded-3xl p-6 sm:p-8 text-white shadow-lg border-2 border-indigo-600 flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
+      <div translate="no" className="notranslate bg-gradient-to-r from-indigo-800 via-indigo-900 to-teal-900 rounded-3xl p-6 sm:p-8 text-white shadow-lg border-2 border-indigo-600 flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
         <div>
           <span className="bg-indigo-700/80 text-amber-300 text-xs font-black uppercase px-3 py-1 rounded-full border border-indigo-400 inline-block mb-2">
             {t('fertilizer.badge')}
@@ -104,7 +104,7 @@ export default function Fertilizer() {
           <h1 className="text-2xl sm:text-4xl font-black tracking-tight text-white">
             {t('fertilizer.title')}
           </h1>
-          <p className="text-indigo-100 text-xs sm:text-sm mt-1 max-w-xl font-medium">
+          <p translate="no" className="notranslate text-indigo-100 text-xs sm:text-sm mt-1 max-w-xl font-medium">
             {t('fertilizer.desc')}
           </p>
         </div>
@@ -112,7 +112,7 @@ export default function Fertilizer() {
         {/* Quick Presets */}
         <div className="bg-indigo-950/60 p-4 rounded-2xl border border-indigo-400/40 text-xs text-indigo-100 w-full md:w-auto">
           <span className="text-xs font-black text-amber-300 block uppercase tracking-wider mb-2">
-            ⚡ Quick Field Presets:
+            {t('fertilizer.presetsTitle', '⚡ Quick Field Presets:')}
           </span>
           <div className="grid grid-cols-2 gap-2">
             <button 

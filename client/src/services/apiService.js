@@ -17,19 +17,23 @@ export const apiService = {
   },
 
   // 2. Weather
-  getWeather: async (city = 'Pune') => {
-    telemetry.track('WEATHER_QUERY', `⛅ Weather Search: "${city}"`, { city });
+  getWeather: async (city = 'Pune', lat = null, lon = null) => {
+    telemetry.track('WEATHER_QUERY', `⛅ Weather Search: "${city}"${lat !== null && lon !== null ? ` [${lat}, ${lon}]` : ''}`, { city, lat, lon });
     try {
-      const res = await axios.get(`${API_BASE}/api/weather?city=${encodeURIComponent(city)}`, { timeout: 3000 });
+      const url = lat !== null && lon !== null
+        ? `${API_BASE}/api/weather?city=${encodeURIComponent(city)}&lat=${lat}&lon=${lon}`
+        : `${API_BASE}/api/weather?city=${encodeURIComponent(city)}`;
+      const res = await axios.get(url, { timeout: 3500 });
       telemetry.track('WEATHER_RESULT', `🌤️ Weather Loaded: ${city} (${res.data?.data?.temp}°C, ${res.data?.data?.condition})`, res.data?.data);
       return res.data;
     } catch (e) {
       // Local smart weather generator
-      const cleanCity = city.charAt(0).toUpperCase() + city.slice(1);
+      const cleanCity = (city || 'Pune').charAt(0).toUpperCase() + (city || 'Pune').slice(1);
       const fallbackResult = {
         success: true,
         data: {
           city: cleanCity || 'Pune',
+          coordinates: lat && lon ? { lat: Number(lat), lon: Number(lon) } : { lat: 18.5204, lon: 73.8567 },
           temp: 28,
           condition: 'Sunny & Clear',
           humidity: 58,

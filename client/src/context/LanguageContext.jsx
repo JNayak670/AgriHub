@@ -56,6 +56,9 @@ export const LanguageProvider = ({ children }) => {
       sessionStorage.setItem('agrihub_lang', lang);
     } catch (e) {}
 
+    setLanguageState(lang);
+    document.documentElement.lang = lang;
+
     const domain = window.location.hostname;
 
     if (lang === 'en') {

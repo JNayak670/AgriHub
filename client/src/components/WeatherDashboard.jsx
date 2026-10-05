@@ -1,6 +1,7 @@
+// Source: Adapted with Google Maps Platform Code Assist
+// client/src/components/WeatherDashboard.jsx
 import React, { useState, useEffect } from 'react';
 import { 
-  Search, 
   CloudSun, 
   Droplets, 
   Wind, 
@@ -10,82 +11,162 @@ import {
   CheckCircle2, 
   ShieldAlert, 
   Loader2,
-  Compass,
-  Sunrise,
-  Sunset,
-  Gauge,
-  Sparkles
+  Compass, 
+  Sunrise, 
+  Sunset, 
+  Gauge, 
+  Sparkles,
+  ExternalLink,
+  Map as MapIcon,
+  Layers
 } from 'lucide-react';
+import { APIProvider } from '@vis.gl/react-google-maps';
 import { apiService } from '../services/apiService';
 import { useLanguage } from '../context/LanguageContext';
+import { getLocalizedCityName } from '../constants/indianPlaces';
+import GooglePlaceAutocomplete from './GooglePlaceAutocomplete';
+import GoogleWeatherMap from './GoogleWeatherMap';
 
 const WeatherDashboard = () => {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const [city, setCity] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+
+  // Google Maps API Key (configured via client/.env: VITE_GOOGLE_MAPS_API_KEY)
+  const googleMapsKey = (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_GOOGLE_MAPS_API_KEY)
+    || (typeof localStorage !== 'undefined' ? localStorage.getItem('agrihub_google_maps_key') : '')
+    || '';
   
-  const [weatherData, setWeatherData] = useState({
-    city: 'Kolkata',
-    original_query: 'Kolkata',
-    corrected_query: 'Kolkata',
-    was_corrected: false,
-    coordinates: { lat: 22.5726, lon: 88.3639 },
-    state: 'West Bengal',
-    country: 'IN',
-    temp: 28,
-    feels_like: 32,
-    condition: 'Clouds',
-    description: 'Overcast clouds',
-    humidity: 85,
-    windSpeed: 10,
-    pressure: 1008,
-    sunrise: '05:22 AM',
-    sunset: '06:14 PM',
-    forecast: [
-      { day: 'Tomorrow', temp: 29, condition: 'Clear Sky', rainProb: 10 },
-      { day: 'Day 2', temp: 28, condition: 'Partly Cloudy', rainProb: 25 },
-      { day: 'Day 3', temp: 30, condition: 'Sunny', rainProb: 5 },
-      { day: 'Day 4', temp: 31, condition: 'Clear', rainProb: 0 }
-    ]
-  });
+  // Read saved weather location if available from prior session / language reload
+  const getInitialWeather = () => {
+    try {
+      const savedCity = sessionStorage.getItem('agrihub_weather_city');
+      const savedLat = sessionStorage.getItem('agrihub_weather_lat');
+      const savedLon = sessionStorage.getItem('agrihub_weather_lon');
+      if (savedCity && savedLat && savedLon) {
+        return {
+          city: savedCity,
+          coordinates: { lat: Number(savedLat), lon: Number(savedLon) },
+          state: 'India',
+          country: 'IN',
+          temp: 28,
+          feels_like: 30,
+          condition: 'Clear',
+          description: 'Clear sky',
+          humidity: 60,
+          windSpeed: 10,
+          pressure: 1010,
+          sunrise: '05:30 AM',
+          sunset: '06:15 PM',
+          forecast: [
+            { day: 'Tomorrow', temp: 29, condition: 'Clear Sky', rainProb: 10 },
+            { day: 'Day 2', temp: 28, condition: 'Partly Cloudy', rainProb: 25 },
+            { day: 'Day 3', temp: 30, condition: 'Sunny', rainProb: 5 },
+            { day: 'Day 4', temp: 31, condition: 'Clear', rainProb: 0 }
+          ]
+        };
+      }
+    } catch (e) {}
+
+    return {
+      city: 'Kolkata',
+      coordinates: { lat: 22.5726, lon: 88.3639 },
+      state: 'West Bengal',
+      country: 'IN',
+      temp: 28,
+      feels_like: 32,
+      condition: 'Clouds',
+      description: 'Overcast clouds',
+      humidity: 85,
+      windSpeed: 10,
+      pressure: 1008,
+      sunrise: '05:22 AM',
+      sunset: '06:14 PM',
+      forecast: [
+        { day: 'Tomorrow', temp: 29, condition: 'Clear Sky', rainProb: 10 },
+        { day: 'Day 2', temp: 28, condition: 'Partly Cloudy', rainProb: 25 },
+        { day: 'Day 3', temp: 30, condition: 'Sunny', rainProb: 5 },
+        { day: 'Day 4', temp: 31, condition: 'Clear', rainProb: 0 }
+      ]
+    };
+  };
+
+  const [weatherData, setWeatherData] = useState(getInitialWeather);
+
+  // Restore weather on initial load if location was saved
+  useEffect(() => {
+    try {
+      const savedCity = sessionStorage.getItem('agrihub_weather_city');
+      const savedLat = sessionStorage.getItem('agrihub_weather_lat');
+      const savedLon = sessionStorage.getItem('agrihub_weather_lon');
+      if (savedCity && savedLat && savedLon) {
+        fetchWeather(savedCity, Number(savedLat), Number(savedLon));
+      }
+    } catch (e) {}
+  }, []);
 
   const popularCities = [
-    { label: 'Kolkata', query: 'Kolkata' },
-    { label: 'Pune', query: 'Pune' },
-    { label: 'Nagpur', query: 'Nagpur' },
-    { label: 'Punjab (Ludhiana)', query: 'Punjab' },
-    { label: 'Jaipur', query: 'Jaipur' },
-    { label: 'Bengaluru', query: 'Bangalore' },
-    { label: 'Mumbai', query: 'Mumbai' },
-    { label: 'Delhi', query: 'Dilli' }
+    { key: 'kolkata', label: getLocalizedCityName('Kolkata', language), query: 'Kolkata', lat: 22.5726, lon: 88.3639 },
+    { key: 'bardhaman', label: getLocalizedCityName('Bardhaman', language), query: 'Bardhaman', lat: 23.2324, lon: 87.8615 },
+    { key: 'pune', label: getLocalizedCityName('Pune', language), query: 'Pune', lat: 18.5204, lon: 73.8567 },
+    { key: 'nashik', label: getLocalizedCityName('Nashik', language), query: 'Nashik', lat: 19.9975, lon: 73.7898 },
+    { key: 'nagpur', label: getLocalizedCityName('Nagpur', language), query: 'Nagpur', lat: 21.1458, lon: 79.0882 },
+    { key: 'ludhiana', label: getLocalizedCityName('Ludhiana', language), query: 'Ludhiana', lat: 30.9010, lon: 75.8573 },
+    { key: 'jaipur', label: getLocalizedCityName('Jaipur', language), query: 'Jaipur', lat: 26.9124, lon: 75.7873 },
+    { key: 'bengaluru', label: getLocalizedCityName('Bengaluru', language), query: 'Bengaluru', lat: 12.9716, lon: 77.5946 },
+    { key: 'mumbai', label: getLocalizedCityName('Mumbai', language), query: 'Mumbai', lat: 19.0760, lon: 72.8777 },
+    { key: 'delhi', label: getLocalizedCityName('Delhi', language), query: 'Delhi', lat: 28.6139, lon: 77.2090 }
   ];
 
-  const fetchWeather = async (targetCity = city) => {
-    if (!targetCity || !targetCity.trim()) return;
+  const fetchWeather = async (targetCity = city, targetLat = null, targetLon = null) => {
+    if (!targetCity && (targetLat === null || targetLon === null)) return;
     setLoading(true);
     setError(null);
 
     try {
-      const response = await apiService.getWeather(targetCity);
+      const response = await apiService.getWeather(targetCity, targetLat, targetLon);
       if (response && response.data) {
-        setWeatherData(response.data);
+        const newCity = response.data.city || targetCity;
+        const newLat = (targetLat !== null && targetLon !== null) 
+          ? Number(targetLat)
+          : (response.data.coordinates?.lat || 22.5726);
+        const newLon = (targetLat !== null && targetLon !== null)
+          ? Number(targetLon)
+          : (response.data.coordinates?.lon || 88.3639);
+
+        try {
+          sessionStorage.setItem('agrihub_weather_city', newCity);
+          sessionStorage.setItem('agrihub_weather_lat', String(newLat));
+          sessionStorage.setItem('agrihub_weather_lon', String(newLon));
+        } catch (e) {}
+
+        setWeatherData(prev => ({
+          ...prev,
+          ...response.data,
+          city: newCity,
+          coordinates: { lat: newLat, lon: newLon }
+        }));
       }
     } catch (err) {
       console.error("Error fetching weather:", err);
-      setError("Could not load weather data for this city.");
+      setError("Could not load weather data for this location.");
     } finally {
       setLoading(false);
     }
   };
 
-  // Auto-search turned OFF: only search when the user explicitly submits or clicks a city
-  const handleSearch = (e) => {
-    e.preventDefault();
-    if (city && city.trim()) {
-      fetchWeather(city);
-    }
+  // Handle selection from Google Places Autocomplete
+  const handlePlaceSelect = ({ name, address, lat, lon }) => {
+    setCity(name);
+    fetchWeather(name, lat, lon);
   };
+
+  // Handle click on the Google Map
+  const handleMapLocationSelect = ({ name, lat, lon }) => {
+    fetchWeather(name, lat, lon);
+  };
+
 
   // Weather Emoji Icon Resolver
   const getWeatherIcon = (condition = '') => {
@@ -140,25 +221,32 @@ const WeatherDashboard = () => {
   };
 
   const advisory = getAdvisory(weatherData.temp, weatherData.humidity, weatherData.windSpeed, weatherData.condition);
+  const currentLat = weatherData.coordinates?.lat || 22.5726;
+  const currentLon = weatherData.coordinates?.lon || 88.3639;
 
-  return (
+  // Content body
+  const content = (
     <div className="space-y-6 animate-in fade-in duration-300 max-w-7xl mx-auto">
       
-      {/* Hero Banner */}
-      <div className="bg-gradient-to-r from-sky-800 via-sky-900 to-teal-950 rounded-3xl p-6 sm:p-8 text-white shadow-xl border-2 border-sky-600 flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
+      {/* Hero Banner with Google Maps Integration Highlight */}
+      <div translate="no" className="notranslate bg-gradient-to-r from-sky-800 via-sky-900 to-teal-950 rounded-3xl p-6 sm:p-8 text-white shadow-xl border-2 border-sky-600 flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
         <div>
-          <div className="flex items-center gap-2 mb-2">
+          <div className="flex flex-wrap items-center gap-2 mb-2">
             <span className="bg-sky-700/80 text-amber-300 text-xs font-black uppercase px-3 py-1 rounded-full border border-sky-400 inline-flex items-center gap-1.5">
               <Sparkles size={12} /> {t('weather.badge')}
             </span>
             <span className="bg-emerald-500/20 text-emerald-300 text-[11px] font-bold px-2.5 py-0.5 rounded-full border border-emerald-400/30">
-              Live Weather
+              {t('weather.liveBadge', 'Live Weather')}
+            </span>
+            <span className="bg-blue-500/20 text-blue-300 text-[11px] font-bold px-2.5 py-0.5 rounded-full border border-blue-400/30 inline-flex items-center gap-1">
+              <MapIcon size={11} /> {t('weather.mapsSynced', 'Google Maps Synced')}
             </span>
           </div>
+
           <h1 className="text-2xl sm:text-4xl font-black tracking-tight text-white">
             {t('weather.title')}
           </h1>
-          <p className="text-sky-100 text-xs sm:text-sm mt-1 max-w-xl font-medium">
+          <p translate="no" className="notranslate text-sky-100 text-xs sm:text-sm mt-1 max-w-xl font-medium">
             {t('weather.desc')}
           </p>
         </div>
@@ -166,74 +254,76 @@ const WeatherDashboard = () => {
         <div className="bg-sky-950/70 p-4 rounded-2xl border border-sky-400/40 text-xs text-sky-100 flex items-center gap-3">
           <span className="text-3xl">{getWeatherIcon(weatherData.condition)}</span>
           <div>
-            <span className="font-bold text-white block">Real-Time Geocoding</span>
-            <span>Accurate Lat/Lon satellite data for Indian farmers.</span>
-          </div>
-        </div>
-      </div>
-
-      {/* Search and Quick Cities */}
-      <div className="bg-white rounded-3xl p-5 sm:p-6 border-2 border-sky-200 shadow-sm space-y-4">
-        <form onSubmit={handleSearch} className="flex flex-col sm:flex-row gap-3">
-          <div className="relative flex-1">
-            <input 
-              type="text" 
-              placeholder="Type any city or misspelling (e.g. Kolkatta, Bnglre, Mumbay, Dilli, Varanasi)..." 
-              value={city}
-              onChange={(e) => setCity(e.target.value)}
-              className="w-full pl-11 pr-4 py-3.5 bg-sky-50/50 border-2 border-sky-200 rounded-2xl text-sm font-bold text-slate-800 focus:ring-2 focus:ring-sky-500 outline-none transition-all placeholder:text-slate-400"
-            />
-            <Search className="absolute left-4 top-4 text-sky-600" size={18} />
-          </div>
-          <button 
-            type="submit" 
-            disabled={loading}
-            className="bg-sky-600 hover:bg-sky-700 active:scale-[0.98] text-white px-8 py-3.5 rounded-2xl font-black transition-all shadow-md flex items-center justify-center gap-2"
-          >
-            {loading ? <Loader2 className="animate-spin" size={18} /> : <Search size={18} />}
-            Check Weather
-          </button>
-        </form>
-
-        {/* Spell Correction Notice Banner */}
-        {weatherData.was_corrected && (
-          <div className="bg-amber-50 border border-amber-300 rounded-2xl px-4 py-2.5 text-xs text-amber-900 flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Sparkles className="text-amber-600 shrink-0" size={16} />
-              <span>
-                Auto-corrected spelling from <strong className="font-bold text-amber-950">"{weatherData.original_query}"</strong> ➜ <strong className="font-black text-emerald-800">"{weatherData.city}"</strong>
-              </span>
+            <div className="flex items-center gap-1.5">
+              <span className="font-bold text-white block">{t('weather.mapsCardTitle', 'Google Maps Intelligence')}</span>
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
             </div>
-            <span className="text-[10px] font-bold uppercase tracking-wider bg-amber-200/80 text-amber-900 px-2 py-0.5 rounded-md">
-              Spell Resolved
-            </span>
+            <span>{t('weather.mapsCardDesc', 'Type any place to suggest locations & load instant satellite weather.')}</span>
           </div>
-        )}
-
-        {/* Quick Popular City Buttons */}
-        <div className="flex items-center gap-2 overflow-x-auto pt-1 pb-1">
-          <span className="text-xs font-black text-sky-950 uppercase tracking-wider whitespace-nowrap">Quick Cities:</span>
-          {popularCities.map((c) => (
-            <button
-              key={c.label}
-              type="button"
-              onClick={() => {
-                setCity(c.query);
-                fetchWeather(c.query);
-              }}
-              className={`text-xs font-bold px-3.5 py-1.5 rounded-xl border transition-all whitespace-nowrap ${
-                weatherData.city.toLowerCase().includes(c.label.toLowerCase()) || city.toLowerCase() === c.query.toLowerCase()
-                  ? 'bg-sky-600 text-white border-sky-600 font-black shadow-xs'
-                  : 'bg-sky-50 border-sky-200 text-sky-900 hover:bg-sky-100'
-              }`}
-            >
-              📍 {c.label}
-            </button>
-          ))}
         </div>
       </div>
 
-      {/* Main Weather Display */}
+      {/* Google Maps Search Bar and Quick City Chips */}
+      <div className="bg-white rounded-3xl p-5 sm:p-6 border-2 border-sky-200 shadow-sm space-y-4">
+        
+        <div className="flex flex-col sm:flex-row gap-3 items-stretch">
+          {/* Google Place Autocomplete Input Component */}
+          <div className="flex-1">
+            <GooglePlaceAutocomplete 
+              onPlaceSelect={handlePlaceSelect} 
+              initialValue={city}
+              disabled={loading}
+            />
+          </div>
+
+          {/* Search Button */}
+          <button 
+            type="button" 
+            onClick={() => {
+              const target = (city && city.trim()) || weatherData.city || 'Kolkata';
+              const isSameCity = (weatherData.city || '').toLowerCase() === target.toLowerCase();
+              fetchWeather(target, isSameCity ? currentLat : null, isSameCity ? currentLon : null);
+            }}
+            disabled={loading}
+            className="bg-sky-600 hover:bg-sky-700 active:scale-[0.98] text-white px-7 py-3.5 rounded-2xl font-black transition-all shadow-md flex items-center justify-center gap-2 shrink-0 cursor-pointer"
+          >
+            {loading ? <Loader2 className="animate-spin" size={18} /> : <CloudSun size={18} />}
+            <span>{t('weather.searchBtn', 'Get Agro Weather')}</span>
+          </button>
+        </div>
+
+        {/* Quick Popular Agricultural City Buttons */}
+        <div translate="no" className="notranslate flex items-center gap-2 overflow-x-auto pt-1 pb-1 no-scrollbar">
+          <span className="text-xs font-black text-sky-950 uppercase tracking-wider whitespace-nowrap flex items-center gap-1">
+            <Compass size={12} className="text-sky-600" />
+            {t('weather.popularTitle', 'Quick Farm Hubs:')}
+          </span>
+          {popularCities.map((c) => {
+            const isCurrent = (weatherData.city || '').toLowerCase().includes(c.query.toLowerCase()) || 
+                              (city || '').toLowerCase().includes(c.query.toLowerCase());
+            return (
+              <button
+                key={c.key}
+                type="button"
+                onClick={() => {
+                  setCity(c.query);
+                  fetchWeather(c.query, c.lat, c.lon);
+                }}
+                className={`text-xs font-bold px-3 py-1.5 rounded-xl border transition-all whitespace-nowrap cursor-pointer flex items-center gap-1 ${
+                  isCurrent
+                    ? 'bg-sky-600 text-white border-sky-600 font-black shadow-xs'
+                    : 'bg-sky-50 border-sky-200 text-sky-900 hover:bg-sky-100'
+                }`}
+              >
+                <span>📍</span>
+                <span>{c.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Main Weather Display & Advisory Section */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         
         {/* Left Column: Live Weather Card (5 cols) */}
@@ -242,19 +332,19 @@ const WeatherDashboard = () => {
             <div className="flex justify-between items-start">
               <div>
                 <span className="text-xs font-black uppercase tracking-widest text-sky-200 flex items-center gap-1">
-                  <MapPin size={14} className="text-amber-300" /> Current Station
+                  <MapPin size={14} className="text-amber-300" /> Selected Google Maps Station
                 </span>
-                <h2 className="text-3xl sm:text-4xl font-black mt-1 text-white tracking-tight">
-                  {weatherData.city}
+                <h2 translate="no" className="notranslate text-3xl sm:text-4xl font-black mt-1 text-white tracking-tight">
+                  {getLocalizedCityName(weatherData.city, language) || weatherData.city}
                 </h2>
-                <div className="flex items-center gap-2 mt-1">
-                  <span className="text-xs font-bold text-sky-200">
+                <div className="flex flex-wrap items-center gap-2 mt-1.5">
+                  <span translate="no" className="notranslate text-xs font-bold text-sky-200">
                     {weatherData.state}, {weatherData.country}
                   </span>
                   {weatherData.coordinates && (
-                    <span className="bg-sky-900/80 text-[10px] text-sky-200 font-mono px-2 py-0.5 rounded-full border border-sky-400/40 inline-flex items-center gap-1">
+                    <span translate="no" className="notranslate bg-sky-900/80 text-[10px] text-sky-200 font-mono px-2 py-0.5 rounded-full border border-sky-400/40 inline-flex items-center gap-1">
                       <Compass size={10} className="text-amber-300" />
-                      {weatherData.coordinates.lat?.toFixed(2)}°N, {weatherData.coordinates.lon?.toFixed(2)}°E
+                      {Number(currentLat).toFixed(3)}°N, {Number(currentLon).toFixed(3)}°E
                     </span>
                   )}
                 </div>
@@ -266,14 +356,14 @@ const WeatherDashboard = () => {
 
             <div className="flex items-center justify-between my-6 bg-white/10 p-5 rounded-2xl border border-white/10">
               <div>
-                <div className="text-5xl sm:text-6xl font-black text-white">
+                <div translate="no" className="notranslate text-5xl sm:text-6xl font-black text-white">
                   {weatherData.temp}°<span className="text-2xl text-sky-200 font-bold">C</span>
                 </div>
                 <p className="text-sky-100 text-sm font-bold capitalize mt-1">
                   {weatherData.description || weatherData.condition}
                 </p>
                 {weatherData.feels_like && (
-                  <p className="text-xs text-sky-300 font-semibold mt-0.5">
+                  <p translate="no" className="notranslate text-xs text-sky-300 font-semibold mt-0.5">
                     Feels like {weatherData.feels_like}°C
                   </p>
                 )}
@@ -375,8 +465,38 @@ const WeatherDashboard = () => {
 
       </div>
 
+      {/* Google Map Section: Interactive Agro-Station Navigator */}
+      <div className="space-y-2">
+        <GoogleWeatherMap
+          lat={currentLat}
+          lon={currentLon}
+          cityName={weatherData.city}
+          temperature={weatherData.temp}
+          condition={weatherData.description || weatherData.condition}
+          onLocationSelect={handleMapLocationSelect}
+          apiKeyPresent={Boolean(googleMapsKey && googleMapsKey.trim().length > 5)}
+        />
+      </div>
+
     </div>
   );
+
+  // If a Google Maps API Key is active, wrap with APIProvider to load Google Maps JS SDK
+  if (googleMapsKey && googleMapsKey.trim().length > 5) {
+    return (
+      <APIProvider 
+        apiKey={googleMapsKey.trim()} 
+        libraries={['places', 'marker']}
+        solutionChannel="GMP_visgl_reactgooglemaps_v1"
+        region="IN"
+      >
+        {content}
+      </APIProvider>
+    );
+  }
+
+  // Graceful standalone render (uses embedded interactive Google Map & 150+ Indian farming hubs autocomplete)
+  return content;
 };
 
 export default WeatherDashboard;

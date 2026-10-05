@@ -1,42 +1,42 @@
 import express from 'express';
 import axios from 'axios';
 import { logger } from '../services/logger.js';
-import { correctCitySpelling, geocodeCity } from '../services/geoSpellService.js';
+import { geocodeCity } from '../services/geoSpellService.js';
 
 const router = express.Router();
 
-// GET /api/weather?city=Kolkatta
-// Full Pipeline: User Input -> Spell Correction -> Geocoding (Lat/Lon) -> Live Weather API
+// GET /api/weather?city=Kolkata or /api/weather?city=Kolkata&lat=22.57&lon=88.36
+// Pipeline: Place Query / Coordinates -> Geocoding (if needed) -> Live Weather API
 router.get('/', async (req, res) => {
   try {
     const rawInput = (req.query.city || '').trim();
-    if (!rawInput) {
-      logger.warn('WEATHER', 'Weather request rejected: City name is required');
-      return res.status(400).json({ success: false, message: 'City name is required' });
+    const reqLat = req.query.lat ? parseFloat(req.query.lat) : null;
+    const reqLon = req.query.lon ? parseFloat(req.query.lon) : null;
+
+    if (!rawInput && (reqLat === null || reqLon === null)) {
+      logger.warn('WEATHER', 'Weather request rejected: City name or coordinates required');
+      return res.status(400).json({ success: false, message: 'City name or coordinates required' });
     }
 
     const apiKey = process.env.OPENWEATHER_API_KEY;
 
-    // -------------------------------------------------------------
-    // Step 1: Spell Correction & Fuzzy Resolution
-    // e.g., "Kolkatta" -> "Kolkata", "Bnglre" -> "Bengaluru"
-    // -------------------------------------------------------------
-    const spellCheck = correctCitySpelling(rawInput);
-    const targetCity = spellCheck.corrected;
+    // Resolve Latitude & Longitude (either directly provided by Google Maps or Geocoded)
+    let lat, lon, state = 'India', country = 'IN', cityName = rawInput || 'Selected Location';
 
-    if (spellCheck.wasCorrected) {
-      logger.weather(`✏️ Spell Corrected Query ➜ "${rawInput}" → "${targetCity}" (${spellCheck.method})`);
+    if (reqLat !== null && reqLon !== null && !isNaN(reqLat) && !isNaN(reqLon)) {
+      lat = reqLat;
+      lon = reqLon;
+      logger.weather(`📍 Direct Coordinates from Google Maps ➜ ${cityName} [Lat: ${lat}, Lon: ${lon}]`);
     } else {
-      logger.weather(`🔍 Weather Search Query ➜ "${targetCity}"`);
+      logger.weather(`🔍 Weather Search Query ➜ "${rawInput}"`);
+      const geo = await geocodeCity(rawInput, apiKey);
+      lat = geo.lat;
+      lon = geo.lon;
+      state = geo.state || 'India';
+      country = geo.country || 'IN';
+      cityName = geo.name || rawInput;
+      logger.weather(`📍 Resolved Coordinates ➜ ${cityName}, ${state} (${country}) [Lat: ${lat}, Lon: ${lon}] (${geo.source})`);
     }
-
-    // -------------------------------------------------------------
-    // Step 2: Geocoding API (Resolution to Latitude & Longitude)
-    // -------------------------------------------------------------
-    const geo = await geocodeCity(targetCity, apiKey);
-    const { lat, lon, state, country } = geo;
-
-    logger.weather(`📍 Geocoded Coordinates ➜ ${geo.name}, ${state} (${country}) [Lat: ${lat}, Lon: ${lon}] (${geo.source})`);
 
     // -------------------------------------------------------------
     // Step 3: Weather API Retrieval using Exact Coordinates (Lat/Lon)
@@ -86,15 +86,15 @@ router.get('/', async (req, res) => {
           ];
         }
 
+        const resolvedCityName = (cityName && !cityName.startsWith('Farm Spot') && cityName !== 'Selected Location' && cityName !== '[object Object]') 
+          ? cityName 
+          : (d.name || cityName || 'Selected Location');
+
         weatherResult = {
-          city: geo.name || d.name || targetCity,
-          original_query: rawInput,
-          corrected_query: targetCity,
-          was_corrected: spellCheck.wasCorrected,
-          spell_method: spellCheck.method,
+          city: resolvedCityName,
           coordinates: { lat, lon },
-          state: state || 'India',
-          country: country || 'IN',
+          state: (d.sys?.country === 'IN' ? (state || 'India') : (d.sys?.country || state || 'India')),
+          country: d.sys?.country || country || 'IN',
           temp: Math.round(d.main.temp),
           feels_like: Math.round(d.main.feels_like),
           condition: d.weather[0]?.main || 'Clear',
@@ -123,7 +123,7 @@ router.get('/', async (req, res) => {
     // -------------------------------------------------------------
     // Step 4: Fallback Agro-Climatic Simulation Engine
     // -------------------------------------------------------------
-    const hash = targetCity.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
+    const hash = (cityName || 'Pune').split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
     const pseudoTemp = 24 + (hash % 12); // 24 - 35°C
     const pseudoHumidity = 45 + (hash % 40); // 45 - 85%
     const pseudoWind = 8 + (hash % 14);
@@ -131,18 +131,14 @@ router.get('/', async (req, res) => {
     const chosenCondition = conditions[hash % conditions.length];
 
     weatherResult = {
-      city: geo.name || targetCity,
-      original_query: rawInput,
-      corrected_query: targetCity,
-      was_corrected: spellCheck.wasCorrected,
-      spell_method: spellCheck.method,
-      coordinates: { lat, lon },
+      city: cityName,
+      coordinates: { lat: lat || 22.57, lon: lon || 88.36 },
       state: state || 'India',
       country: country || 'IN',
       temp: pseudoTemp,
       feels_like: pseudoTemp + 2,
       condition: chosenCondition,
-      description: `${chosenCondition} over ${geo.name || targetCity}`,
+      description: `${chosenCondition} over ${cityName}`,
       humidity: pseudoHumidity,
       pressure: 1010,
       windSpeed: pseudoWind,

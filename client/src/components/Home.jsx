@@ -179,7 +179,7 @@ export default function Home({ onNavigate }) {
     <div className="space-y-10 animate-in fade-in duration-300 max-w-7xl mx-auto">
       
       {/* Visual Reference Matching Hero Banner with 4 Rotating Agricultural Backgrounds */}
-      <div className="relative rounded-3xl lg:rounded-[2.25rem] overflow-hidden shadow-2xl border border-emerald-600/40 min-h-[360px] sm:min-h-[390px] lg:min-h-[420px] flex items-center bg-[#022c22] group">
+      <div translate="no" className="notranslate relative rounded-3xl lg:rounded-[2.25rem] overflow-hidden shadow-2xl border border-emerald-600/40 min-h-[360px] sm:min-h-[390px] lg:min-h-[420px] flex items-center bg-[#022c22] group">
         
         {/* Scenic Agricultural Backgrounds Carousel with smooth crossfade */}
         {heroSlides.map((slide, idx) => (
@@ -220,7 +220,7 @@ export default function Home({ onNavigate }) {
           </h1>
 
           {/* Subtitle Description */}
-          <p className="text-slate-100/95 text-xs sm:text-sm lg:text-[14.5px] leading-relaxed font-medium max-w-lg lg:max-w-xl drop-shadow-[0_1px_4px_rgba(0,0,0,0.8)]">
+          <p translate="no" className="notranslate text-slate-100/95 text-xs sm:text-sm lg:text-[14.5px] leading-relaxed font-medium max-w-lg lg:max-w-xl drop-shadow-[0_1px_4px_rgba(0,0,0,0.8)]">
             {t('home.heroDesc')}
           </p>
 

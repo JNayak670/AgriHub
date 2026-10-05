@@ -1084,20 +1084,20 @@ export default function PlantDisease() {
       )}
 
       {/* 1. Header Banner */}
-      <div className="bg-gradient-to-r from-teal-800 via-emerald-900 to-slate-900 rounded-3xl p-6 sm:p-8 text-white shadow-xl border-2 border-teal-600 flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
+      <div translate="no" className="notranslate bg-gradient-to-r from-teal-800 via-emerald-900 to-slate-900 rounded-3xl p-6 sm:p-8 text-white shadow-xl border-2 border-teal-600 flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
         <div>
           <div className="flex flex-wrap items-center gap-2 mb-2">
             <span className="bg-teal-700/80 text-amber-300 text-xs font-black uppercase px-3 py-1 rounded-full border border-teal-400 inline-flex items-center gap-1.5">
               <Microscope size={13} /> {t('disease.badge')}
             </span>
             <span className="bg-emerald-500/20 text-emerald-300 text-[11px] font-bold px-2.5 py-0.5 rounded-full border border-emerald-400/30">
-              🔮 6-Stage Prediction Process
+              🔮 {t('disease.subBadge', '6-Stage Prediction Process')}
             </span>
           </div>
           <h1 className="text-2xl sm:text-4xl font-black tracking-tight text-white">
             {t('disease.title')}
           </h1>
-          <p className="text-teal-100 text-xs sm:text-sm mt-1 max-w-2xl font-medium leading-relaxed">
+          <p translate="no" className="notranslate text-teal-100 text-xs sm:text-sm mt-1 max-w-2xl font-medium leading-relaxed">
             {t('disease.desc')}
           </p>
         </div>
@@ -1105,8 +1105,8 @@ export default function PlantDisease() {
         <div className="bg-teal-950/70 p-4 rounded-2xl border border-teal-400/40 text-xs text-teal-100 flex items-center gap-3">
           <span className="text-3xl">🔮</span>
           <div>
-            <span className="font-bold text-white block">Automated ML Probability Ranking</span>
-            <span>Selects highest softmax class as final diagnosis.</span>
+            <span className="font-bold text-white block">{t('disease.rightCardTitle', 'Automated ML Probability Ranking')}</span>
+            <span>{t('disease.rightCardDesc', 'Selects highest softmax class as final diagnosis.')}</span>
           </div>
         </div>
       </div>
