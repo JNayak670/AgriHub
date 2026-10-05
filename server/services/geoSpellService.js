@@ -86,11 +86,19 @@ export const INDIAN_CITIES_GEO = {
   'durg': { name: 'Durg', state: 'Chhattisgarh', country: 'IN', lat: 21.1904, lon: 81.2849 },
   'puri': { name: 'Puri', state: 'Odisha', country: 'IN', lat: 19.8135, lon: 85.8312 },
   'rourkela': { name: 'Rourkela', state: 'Odisha', country: 'IN', lat: 22.2604, lon: 84.8536 },
-  'sambalpur': { name: 'Sambalpur', state: 'Odisha', country: 'IN', lat: 21.4669, lon: 83.9812 }
+  'sambalpur': { name: 'Sambalpur', state: 'Odisha', country: 'IN', lat: 21.4669, lon: 83.9812 },
+  'balitha': { name: 'Balitha', state: 'West Bengal', country: 'IN', lat: 22.9868, lon: 87.5892 },
+  'kotulpur': { name: 'Kotulpur', state: 'West Bengal', country: 'IN', lat: 22.9868, lon: 87.5892 },
+  'bankura': { name: 'Bankura', state: 'West Bengal', country: 'IN', lat: 23.2325, lon: 87.0715 },
+  'bishnupur': { name: 'Bishnupur', state: 'West Bengal', country: 'IN', lat: 23.0754, lon: 87.3199 }
 };
 
 // 2. Transliteration & Common Misspellings Alias Dictionary
 const CITY_ALIASES = {
+  'balitha, westbengal': 'balitha',
+  'balitha, west bengal': 'balitha',
+  'balitha, wb': 'balitha',
+  'balitha, bankura': 'balitha',
   'kolkatta': 'kolkata',
   'calcutta': 'kolkata',
   'calcata': 'kolkata',
@@ -444,14 +452,25 @@ export async function geocodeCity(cityName, apiKey) {
     return { lat: 22.5726, lon: 88.3639, name: 'Kolkata', state: 'West Bengal', country: 'IN', source: 'default' };
   }
 
-  // Extract base city name if query contains commas like "Kolkata, West Bengal, India"
+  const rawLower = cityName.toLowerCase().trim();
   const cleanCity = cityName.split(',')[0].trim();
   const lowerKey = cleanCity.toLowerCase().trim();
 
-  // 1. Check multilingual / transliteration alias dictionary first (handles Bengali, Hindi & misspellings)
-  const resolvedKey = CITY_ALIASES[lowerKey] || lowerKey;
+  // 1. Direct check with full raw string (e.g. "balitha, west bengal")
+  if (CITY_ALIASES[rawLower] && INDIAN_CITIES_GEO[CITY_ALIASES[rawLower]]) {
+    const local = INDIAN_CITIES_GEO[CITY_ALIASES[rawLower]];
+    return {
+      lat: local.lat,
+      lon: local.lon,
+      name: local.name,
+      state: local.state,
+      country: local.country,
+      source: 'offline_indian_geo_db'
+    };
+  }
 
-  // 2. Offline Local Indian Geospatial Database (Immediate exact match for 150+ hubs)
+  // 2. Check multilingual / transliteration alias dictionary
+  const resolvedKey = CITY_ALIASES[lowerKey] || lowerKey;
   if (INDIAN_CITIES_GEO[resolvedKey]) {
     const local = INDIAN_CITIES_GEO[resolvedKey];
     return {
@@ -464,40 +483,68 @@ export async function geocodeCity(cityName, apiKey) {
     };
   }
 
-  // Also check if any key in INDIAN_CITIES_GEO matches the English canonical name
-  const canonicalLookup = cleanCity.toLowerCase();
-  if (INDIAN_CITIES_GEO[canonicalLookup]) {
-    const local = INDIAN_CITIES_GEO[canonicalLookup];
-    return {
-      lat: local.lat,
-      lon: local.lon,
-      name: local.name,
-      state: local.state,
-      country: local.country,
-      source: 'offline_indian_geo_db'
-    };
-  }
-
-  // 2. Try OpenWeather Direct Geocoding API if key available
-  if (apiKey && apiKey !== 'XXXXXXXXXX' && apiKey.length > 10) {
+  // 3. Priority Google Maps Geocoding if key is present on backend (from Render environment)
+  const googleKey = process.env.VITE_GOOGLE_MAPS_API_KEY || process.env.GOOGLE_MAPS_API_KEY;
+  if (googleKey && googleKey.length > 10) {
     try {
-      const geoUrl = `http://api.openweathermap.org/geo/1.0/direct?q=${encodeURIComponent(cleanCity)},IN&limit=1&appid=${apiKey}`;
-      const geoRes = await axios.get(geoUrl, { timeout: 3500 });
-      
-      if (geoRes.data && geoRes.data.length > 0) {
-        const item = geoRes.data[0];
+      const gUrl = `https://maps.googleapis.com/maps/api/geocode/json?address=${encodeURIComponent(cityName)}&region=in&key=${googleKey}`;
+      const gRes = await axios.get(gUrl, { timeout: 3500 });
+      if (gRes.data && gRes.data.status === 'OK' && gRes.data.results && gRes.data.results.length > 0) {
+        const top = gRes.data.results[0];
+        const loc = top.geometry.location;
+        const stateComp = top.address_components?.find(c => c.types.includes('administrative_area_level_1'));
         return {
-          lat: item.lat,
-          lon: item.lon,
-          name: item.name,
-          state: item.state || 'India',
-          country: item.country || 'IN',
-          source: 'openweather_geocoding'
+          lat: loc.lat,
+          lon: loc.lng,
+          name: top.address_components?.[0]?.long_name || cleanCity,
+          state: stateComp?.long_name || 'India',
+          country: 'IN',
+          source: 'google_geocoding'
         };
       }
-    } catch (err) {
-      // Fallback below
-    }
+    } catch (e) {}
+  }
+
+  // 4. Try OpenWeather Direct Geocoding API with state-awareness
+  if (apiKey && apiKey !== 'XXXXXXXXXX' && apiKey.length > 10) {
+    try {
+      const hasWestBengal = rawLower.includes('bengal') || rawLower.includes('wb') || rawLower.includes('bankura');
+      const geoUrl = `http://api.openweathermap.org/geo/1.0/direct?q=${encodeURIComponent(cleanCity)},IN&limit=5&appid=${apiKey}`;
+      const geoRes = await axios.get(geoUrl, { timeout: 3500 });
+      
+      if (geoRes.data && Array.isArray(geoRes.data) && geoRes.data.length > 0) {
+        let matched = null;
+        if (hasWestBengal) {
+          matched = geoRes.data.find(d => (d.state || '').toLowerCase().includes('bengal'));
+        }
+        if (!matched && !hasWestBengal) {
+          matched = geoRes.data[0];
+        }
+
+        if (matched) {
+          return {
+            lat: matched.lat,
+            lon: matched.lon,
+            name: matched.name,
+            state: matched.state || 'India',
+            country: matched.country || 'IN',
+            source: 'openweather_geocoding'
+          };
+        }
+      }
+    } catch (err) {}
+  }
+
+  // 5. If query specifically contains West Bengal / Bankura, fallback to regional coordinates
+  if (rawLower.includes('bengal') || rawLower.includes('wb') || rawLower.includes('bankura') || rawLower.includes('kotulpur')) {
+    return {
+      lat: 22.9868,
+      lon: 87.5892,
+      name: cleanCity,
+      state: 'West Bengal',
+      country: 'IN',
+      source: 'west_bengal_regional_geo'
+    };
   }
 
   // C. Fallback coordinate generation for arbitrary location

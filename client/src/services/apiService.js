@@ -65,6 +65,16 @@ export const apiService = {
     }
   },
 
+  // 2c. Dynamic Google Maps Platform Key Loader
+  getMapsKey: async () => {
+    try {
+      const res = await axios.get(`${API_BASE}/api/config/maps-key`, { timeout: 2500 });
+      return res.data?.googleMapsKey || '';
+    } catch {
+      return '';
+    }
+  },
+
   // 3. AI Crop Recommendation
   recommendCrop: async (payload) => {
     telemetry.track('AI_PREDICTION', '🌾 Submitting Crop Recommendation Query', payload);

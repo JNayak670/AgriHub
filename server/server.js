@@ -70,6 +70,16 @@ app.get('/api/health', (req, res) => {
   });
 });
 
+// Dynamic Google Maps Platform Key Config Delivery (Bridges backend env to frontend on Render)
+app.get('/api/config/maps-key', (req, res) => {
+  const key = process.env.VITE_GOOGLE_MAPS_API_KEY || process.env.GOOGLE_MAPS_API_KEY || '';
+  res.status(200).json({
+    success: true,
+    googleMapsKey: key,
+    source: key ? 'backend_env' : 'not_configured'
+  });
+});
+
 // Mount modular API routes
 app.use('/api/lands', landRoutes);
 app.use('/api/transactions', transactionRoutes);

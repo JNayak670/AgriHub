@@ -93,11 +93,17 @@ export const INDIAN_FARMING_HUBS = [
   { name: 'Salem', state: 'Tamil Nadu', country: 'India', lat: 11.6643, lon: 78.1460, region: 'Mango & Sago Capital' },
   { name: 'Tiruchirappalli', state: 'Tamil Nadu', country: 'India', lat: 10.7905, lon: 78.7047, region: 'Cauvery Delta Rice & Banana' },
   { name: 'Haridwar', state: 'Uttarakhand', country: 'India', lat: 29.9457, lon: 78.1642, region: 'Gangetic Terai Sugarcane' },
-  { name: 'Jammu', state: 'Jammu & Kashmir', country: 'India', lat: 32.7266, lon: 74.8570, region: 'Basmati Rice & Wheat Belt' }
+  { name: 'Jammu', state: 'Jammu & Kashmir', country: 'India', lat: 32.7266, lon: 74.8570, region: 'Basmati Rice & Wheat Belt' },
+  { name: 'Balitha', state: 'West Bengal', country: 'India', lat: 22.9868, lon: 87.5892, region: 'Kotulpur Block, Bankura Agro-Belt' },
+  { name: 'Kotulpur', state: 'West Bengal', country: 'India', lat: 22.9868, lon: 87.5892, region: 'Bankura Potato & Rice Belt' },
+  { name: 'Bishnupur', state: 'West Bengal', country: 'India', lat: 23.0754, lon: 87.3199, region: 'Terracotta & Agro-Hub' }
 ];
 
 // Multilingual City Dictionary (Bengali, Hindi, English)
 export const CITY_TRANSLATIONS = {
+  balitha: { bn: 'বালিথা', hi: 'बलिथा', en: 'Balitha' },
+  kotulpur: { bn: 'কোতুলপুর', hi: 'कोतुलपुर', en: 'Kotulpur' },
+  bishnupur: { bn: 'বিষ্ণুপুর', hi: 'विष्णुपुर', en: 'Bishnupur' },
   kolkata: { bn: 'কলকাতা', hi: 'कोलकाता', en: 'Kolkata' },
   pune: { bn: 'পুনে', hi: 'पुणे', en: 'Pune' },
   bardhaman: { bn: 'বর্ধমান', hi: 'बर्धमान', en: 'Bardhaman' },

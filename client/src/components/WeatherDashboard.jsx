@@ -33,10 +33,29 @@ const WeatherDashboard = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
-  // Google Maps API Key (configured via client/.env: VITE_GOOGLE_MAPS_API_KEY)
-  const googleMapsKey = (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_GOOGLE_MAPS_API_KEY)
+  // Google Maps API Key (configured via client/.env: VITE_GOOGLE_MAPS_API_KEY, localStorage, or fetched from backend config)
+  const [dynamicMapsKey, setDynamicMapsKey] = useState('');
+  const envGoogleMapsKey = (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_GOOGLE_MAPS_API_KEY)
     || (typeof localStorage !== 'undefined' ? localStorage.getItem('agrihub_google_maps_key') : '')
     || '';
+
+  const googleMapsKey = (envGoogleMapsKey && envGoogleMapsKey.trim().length > 5)
+    ? envGoogleMapsKey.trim()
+    : dynamicMapsKey;
+
+  // If env key was not baked into build (e.g. key added to backend on Render), fetch dynamically from backend
+  useEffect(() => {
+    if (!envGoogleMapsKey || envGoogleMapsKey.length < 5) {
+      apiService.getMapsKey().then(k => {
+        if (k && k.trim().length > 5) {
+          setDynamicMapsKey(k.trim());
+          try {
+            localStorage.setItem('agrihub_google_maps_key', k.trim());
+          } catch (e) {}
+        }
+      }).catch(() => {});
+    }
+  }, [envGoogleMapsKey]);
   
   // Read saved weather location if available from prior session / language reload
   const getInitialWeather = () => {
