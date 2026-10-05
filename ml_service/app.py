@@ -76,6 +76,25 @@ def log_request(response):
     print(f"{C_BG_MAGENTA} ML_REQ {C_RESET} {C_GRAY}{t}{C_RESET} {method_color}{request.method}{C_RESET} {request.path} -> {status_color}{status_code}{C_RESET} {C_DIM}({duration_ms}ms){C_RESET}", flush=True)
     return response
 
+@app.route('/', methods=['GET'])
+def root_index():
+    return jsonify({
+        "status": "online",
+        "service": "AgriHub Flask ML Microservice",
+        "version": "1.0.0",
+        "message": "🌾 AgriHub ML Microservice is operational.",
+        "endpoints": {
+            "health": "/health",
+            "predict_crop": "POST /predict/crop",
+            "predict_fertilizer": "POST /predict/fertilizer",
+            "predict_disease": "POST /predict/disease"
+        }
+    }), 200
+
+@app.route('/health', methods=['GET'])
+def health_check():
+    return jsonify({"status": "healthy", "service": "ml_service"}), 200
+
 CROP_ICONS = {
     "apple": "🍎 Apple",
     "banana": "🍌 Banana",
