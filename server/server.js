@@ -38,6 +38,27 @@ app.post(['/api/telemetry/event', '/api/events'], (req, res) => {
   res.status(200).json({ success: true, receivedAt: new Date().toISOString() });
 });
 
+// Root status endpoint (Render service health check & browser greeting)
+app.get('/', (req, res) => {
+  res.status(200).json({
+    status: 'online',
+    name: 'AgriHub Core Agricultural Intelligence API Server',
+    version: '1.0.0',
+    message: '🌾 Welcome to AgriHub Backend API. All systems are operational.',
+    endpoints: {
+      health: '/api/health',
+      weather: '/api/weather?city=Pune',
+      cropPrediction: 'POST /predict/crop',
+      fertilizerPrediction: 'POST /predict/fertilizer',
+      diseasePrediction: 'POST /predict/disease',
+      cropCalendar: '/api/crop-calendar',
+      cropRotation: 'POST /api/crop-rotation',
+      landPreparation: 'POST /api/land-preparation'
+    },
+    timestamp: new Date().toISOString()
+  });
+});
+
 // Health check endpoint
 app.get('/api/health', (req, res) => {
   logger.backend('💓 System Health Check', { status: 'online', port: PORT });
