@@ -1,9 +1,75 @@
 import express from 'express';
 import axios from 'axios';
 import { logger } from '../services/logger.js';
-import { geocodeCity } from '../services/geoSpellService.js';
+import { geocodeCity, INDIAN_CITIES_GEO } from '../services/geoSpellService.js';
 
 const router = express.Router();
+
+// GET /api/weather/places?query=kolkata
+// Suggests locations using offline Indian GIS database + OpenWeather direct geocoding
+router.get('/places', async (req, res) => {
+  try {
+    const rawQuery = (req.query.query || req.query.q || '').trim();
+    if (!rawQuery || rawQuery.length < 2) {
+      return res.status(200).json({ success: true, places: [] });
+    }
+
+    const q = rawQuery.toLowerCase();
+    const apiKey = process.env.OPENWEATHER_API_KEY;
+    const places = [];
+    const seen = new Set();
+
+    // 1. Search in-memory 150+ Indian Geo database
+    for (const [key, item] of Object.entries(INDIAN_CITIES_GEO)) {
+      if (key.includes(q) || item.name.toLowerCase().includes(q) || item.state.toLowerCase().includes(q)) {
+        const placeKey = item.name.toLowerCase();
+        if (!seen.has(placeKey)) {
+          seen.add(placeKey);
+          places.push({
+            name: item.name,
+            state: item.state,
+            country: item.country || 'IN',
+            lat: item.lat,
+            lon: item.lon,
+            source: 'indian_geo_db'
+          });
+          if (places.length >= 8) break;
+        }
+      }
+    }
+
+    // 2. OpenWeather Direct Geocoding search if key exists and fewer than 5 places found
+    if (apiKey && apiKey !== 'XXXXXXXXXX' && apiKey.length > 10 && places.length < 5) {
+      try {
+        const geoUrl = `http://api.openweathermap.org/geo/1.0/direct?q=${encodeURIComponent(rawQuery)},IN&limit=5&appid=${apiKey}`;
+        const geoRes = await axios.get(geoUrl, { timeout: 2500 });
+        if (geoRes.data && Array.isArray(geoRes.data)) {
+          for (const item of geoRes.data) {
+            const placeKey = (item.name || '').toLowerCase();
+            if (!seen.has(placeKey)) {
+              seen.add(placeKey);
+              places.push({
+                name: item.name,
+                state: item.state || 'India',
+                country: item.country || 'IN',
+                lat: item.lat,
+                lon: item.lon,
+                source: 'openweather_geocoding'
+              });
+            }
+          }
+        }
+      } catch (e) {
+        // Fallback gracefully
+      }
+    }
+
+    return res.status(200).json({ success: true, places });
+  } catch (err) {
+    logger.error('Places Search Error', err);
+    return res.status(500).json({ success: false, message: 'Failed to search places' });
+  }
+});
 
 // GET /api/weather?city=Kolkata or /api/weather?city=Kolkata&lat=22.57&lon=88.36
 // Pipeline: Place Query / Coordinates -> Geocoding (if needed) -> Live Weather API

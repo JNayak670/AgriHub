@@ -69,7 +69,31 @@ export const INDIAN_FARMING_HUBS = [
   { name: 'Guwahati', state: 'Assam', country: 'India', lat: 26.1445, lon: 91.7362, region: 'Tea, Arecanut & Jute' },
   { name: 'Dehradun', state: 'Uttarakhand', country: 'India', lat: 30.3165, lon: 78.0322, region: 'Basmati & Hill Horticulture' },
   { name: 'Shimla', state: 'Himachal Pradesh', country: 'India', lat: 31.1048, lon: 77.1734, region: 'Apple State Capital' },
-  { name: 'Srinagar', state: 'Jammu & Kashmir', country: 'India', lat: 34.0837, lon: 74.7973, region: 'Saffron, Apple & Walnut' }
+  { name: 'Srinagar', state: 'Jammu & Kashmir', country: 'India', lat: 34.0837, lon: 74.7973, region: 'Saffron, Apple & Walnut' },
+  { name: 'Howrah', state: 'West Bengal', country: 'India', lat: 22.5958, lon: 88.2636, region: 'Gangetic Delta Horticulture' },
+  { name: 'Asansol', state: 'West Bengal', country: 'India', lat: 23.6739, lon: 86.9524, region: 'Damodar Valley Farmlands' },
+  { name: 'Midnapore', state: 'West Bengal', country: 'India', lat: 22.4257, lon: 87.3199, region: 'Rice & Betel Vine Belt' },
+  { name: 'Bankura', state: 'West Bengal', country: 'India', lat: 23.2325, lon: 87.0715, region: 'Laterite Soil Red Clay Belt' },
+  { name: 'Purulia', state: 'West Bengal', country: 'India', lat: 23.3321, lon: 86.3652, region: 'Upland Pulses & Lac' },
+  { name: 'Nadia', state: 'West Bengal', country: 'India', lat: 23.4710, lon: 88.5565, region: 'Vegetable & Dairy Belt' },
+  { name: 'Jalpaiguri', state: 'West Bengal', country: 'India', lat: 26.5414, lon: 88.7196, region: 'Dooars Tea & Pineapples' },
+  { name: 'Cooch Behar', state: 'West Bengal', country: 'India', lat: 26.3452, lon: 89.4482, region: 'Tobacco & Jute Belt' },
+  { name: 'Gaya', state: 'Bihar', country: 'India', lat: 24.7914, lon: 85.0002, region: 'Falgu River Paddy & Wheat' },
+  { name: 'Darbhanga', state: 'Bihar', country: 'India', lat: 26.1542, lon: 85.8918, region: 'Makhana (Foxnut) Capital' },
+  { name: 'Purnia', state: 'Bihar', country: 'India', lat: 25.7771, lon: 87.4753, region: 'Maize & Jute Hub' },
+  { name: 'Dhanbad', state: 'Jharkhand', country: 'India', lat: 23.7957, lon: 86.4304, region: 'Chota Nagpur Farmlands' },
+  { name: 'Jamshedpur', state: 'Jharkhand', country: 'India', lat: 22.8046, lon: 86.2029, region: 'Subarnarekha River Basin' },
+  { name: 'Bokaro', state: 'Jharkhand', country: 'India', lat: 23.6693, lon: 86.1511, region: 'Damodar Basin Agriculture' },
+  { name: 'Puri', state: 'Odisha', country: 'India', lat: 19.8135, lon: 85.8312, region: 'Coastal Coconut & Fishery' },
+  { name: 'Rourkela', state: 'Odisha', country: 'India', lat: 22.2604, lon: 84.8536, region: 'Brahmani River Farmlands' },
+  { name: 'Bilaspur', state: 'Chhattisgarh', country: 'India', lat: 22.0797, lon: 82.1409, region: 'Arpa River Rice Belt' },
+  { name: 'Bareilly', state: 'Uttar Pradesh', country: 'India', lat: 28.3670, lon: 79.4304, region: 'Rohilkhand Sugarcane' },
+  { name: 'Aligarh', state: 'Uttar Pradesh', country: 'India', lat: 27.8974, lon: 78.0880, region: 'Wheat & Mustard Belt' },
+  { name: 'Moradabad', state: 'Uttar Pradesh', country: 'India', lat: 28.8354, lon: 78.7766, region: 'Ramganga Sugarcane' },
+  { name: 'Salem', state: 'Tamil Nadu', country: 'India', lat: 11.6643, lon: 78.1460, region: 'Mango & Sago Capital' },
+  { name: 'Tiruchirappalli', state: 'Tamil Nadu', country: 'India', lat: 10.7905, lon: 78.7047, region: 'Cauvery Delta Rice & Banana' },
+  { name: 'Haridwar', state: 'Uttarakhand', country: 'India', lat: 29.9457, lon: 78.1642, region: 'Gangetic Terai Sugarcane' },
+  { name: 'Jammu', state: 'Jammu & Kashmir', country: 'India', lat: 32.7266, lon: 74.8570, region: 'Basmati Rice & Wheat Belt' }
 ];
 
 // Multilingual City Dictionary (Bengali, Hindi, English)
@@ -118,7 +142,22 @@ export const CITY_TRANSLATIONS = {
   jammu: { bn: 'জম্মু', hi: 'जम्मू', en: 'Jammu' },
   prayagraj: { bn: 'প্রয়াগরাজ', hi: 'प्रयागराज', en: 'Prayagraj' },
   meerut: { bn: 'মীরট', hi: 'मेरठ', en: 'Meerut' },
-  gorakhpur: { bn: 'গোরখপুর', hi: 'गोरखपुर', en: 'Gorakhpur' }
+  gorakhpur: { bn: 'গোরখপুর', hi: 'गोरखपुर', en: 'Gorakhpur' },
+  howrah: { bn: 'হাওড়া', hi: 'हावड़ा', en: 'Howrah' },
+  midnapore: { bn: 'মেদিনীপুর', hi: 'मिदनापुर', en: 'Midnapore' },
+  bankura: { bn: 'বাঁকুড়া', hi: 'बांकुड़ा', en: 'Bankura' },
+  purulia: { bn: 'পুরুলিয়া', hi: 'पुरुलिया', en: 'Purulia' },
+  nadia: { bn: 'নদিয়া', hi: 'नदिया', en: 'Nadia' },
+  jalpaiguri: { bn: 'জলপাইগুড়ি', hi: 'जलपाईगुड़ी', en: 'Jalpaiguri' },
+  gaya: { bn: 'গয়া', hi: 'गया', en: 'Gaya' },
+  darbhanga: { bn: 'দ্বারভাঙা', hi: 'दरभंगा', en: 'Darbhanga' },
+  purnia: { bn: 'পূর্ণিয়া', hi: 'पूर्णिया', en: 'Purnia' },
+  dhanbad: { bn: 'ধানবাদ', hi: 'धनबाद', en: 'Dhanbad' },
+  jamshedpur: { bn: 'জামশেদপুর', hi: 'जमशेदपुर', en: 'Jamshedpur' },
+  bokaro: { bn: 'বোকারো', hi: 'बोकारो', en: 'Bokaro' },
+  puri: { bn: 'পুরী', hi: 'पुरी', en: 'Puri' },
+  rourkela: { bn: 'রাউরকেল্লা', hi: 'राउरकेला', en: 'Rourkela' },
+  haridwar: { bn: 'হরিদ্বার', hi: 'हरिद्वार', en: 'Haridwar' }
 };
 
 export const getLocalizedCityName = (cityName = '', lang = 'en') => {
@@ -139,7 +178,7 @@ export const searchPlacesFallback = (query = '', lang = 'en') => {
   if (!query || !query.trim()) return [];
   const q = query.trim().toLowerCase();
   
-  return INDIAN_FARMING_HUBS.filter(item => {
+  const matches = INDIAN_FARMING_HUBS.filter(item => {
     const key = item.name.toLowerCase();
     const trans = CITY_TRANSLATIONS[key];
     const bnName = trans?.bn || '';
@@ -156,10 +195,16 @@ export const searchPlacesFallback = (query = '', lang = 'en') => {
     const key = item.name.toLowerCase();
     const trans = CITY_TRANSLATIONS[key];
     const localizedName = (lang && trans && trans[lang]) ? trans[lang] : item.name;
+    const startsWithExact = key.startsWith(q) || (trans?.bn && trans.bn.startsWith(q)) || (trans?.hi && trans.hi.startsWith(q));
     return {
       ...item,
       displayName: localizedName,
-      canonicalName: item.name
+      canonicalName: item.name,
+      _priority: startsWithExact ? 1 : 2
     };
-  }).slice(0, 6);
+  });
+
+  // Sort prefix matches first
+  matches.sort((a, b) => a._priority - b._priority);
+  return matches.slice(0, 8);
 };

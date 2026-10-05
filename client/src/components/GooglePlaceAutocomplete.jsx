@@ -5,6 +5,20 @@ import { Search, MapPin, Loader2, X, Compass } from 'lucide-react';
 import { useMapsLibrary } from '@vis.gl/react-google-maps';
 import { searchPlacesFallback } from '../constants/indianPlaces';
 import { useLanguage } from '../context/LanguageContext';
+import { apiService } from '../services/apiService';
+
+// Helper to safely extract string text from Google Maps FormattableText objects
+const extractText = (val, fallback = '') => {
+  if (!val) return fallback;
+  if (typeof val === 'string' && val !== '[object Object]') return val;
+  if (typeof val.text === 'string' && val.text) return val.text;
+  if (typeof val.name === 'string' && val.name) return val.name;
+  if (typeof val.toString === 'function') {
+    const s = val.toString();
+    if (s && s !== '[object Object]') return s;
+  }
+  return fallback;
+};
 
 const GooglePlaceAutocomplete = ({ onPlaceSelect, initialValue = '', disabled = false }) => {
   const { t, language } = useLanguage();
@@ -67,7 +81,11 @@ const GooglePlaceAutocomplete = ({ onPlaceSelect, initialValue = '', disabled = 
     };
   }, []);
 
-  // Core suggestion search logic — only invoked when the user physically types in the input
+  // Core suggestion search logic — progressive 4-tier pipeline:
+  // Tier 1: Google Maps Places API (New)
+  // Tier 2: Google Maps AutocompleteService (Legacy)
+  // Tier 3: High-speed Local Indian Agricultural Hubs GIS database
+  // Tier 4: Server-side Geocoding & OpenWeather places fallback
   const searchPlaces = useCallback(async (inputText) => {
     const trimmed = (inputText || '').trim();
     if (!trimmed || trimmed.length < 2) {
@@ -96,12 +114,16 @@ const GooglePlaceAutocomplete = ({ onPlaceSelect, initialValue = '', disabled = 
         if (rawSuggestions.length > 0) {
           const mapped = rawSuggestions.map((s) => {
             const pred = s.placePrediction;
+            const main = extractText(pred?.mainText) || extractText(pred?.text) || trimmed;
+            const secondary = extractText(pred?.secondaryText);
             return {
               id: pred?.placeId || Math.random().toString(),
-              mainText: pred?.mainText?.toString() || pred?.text?.toString() || trimmed,
-              secondaryText: pred?.secondaryText?.toString() || '',
+              mainText: main,
+              canonicalName: main,
+              secondaryText: secondary,
               isGoogle: true,
-              rawSuggestion: s
+              rawSuggestion: s,
+              placeId: pred?.placeId
             };
           });
           setSuggestions(mapped);
@@ -110,29 +132,52 @@ const GooglePlaceAutocomplete = ({ onPlaceSelect, initialValue = '', disabled = 
           return;
         }
       } catch (apiErr) {
-        console.warn('Google Places fetchAutocompleteSuggestions error:', apiErr);
+        console.warn('Google Places (New) suggestions error:', apiErr);
       }
     }
 
-    // Strategy 2: Google Maps AutocompleteService (legacy fallback)
+    // Strategy 2: Google Maps AutocompleteService (legacy fallback with Promise await)
     if (placesLib && placesLib.AutocompleteService) {
       try {
-        const service = new placesLib.AutocompleteService();
-        service.getPlacePredictions({ input: trimmed, componentRestrictions: { country: 'in' } }, (preds, status) => {
-          if (status === 'OK' && preds && preds.length > 0) {
-            const mapped = preds.map(p => ({
-              id: p.place_id,
-              mainText: p.structured_formatting?.main_text || p.description,
-              secondaryText: p.structured_formatting?.secondary_text || '',
-              isGoogle: true,
-              placeId: p.place_id
-            }));
-            setSuggestions(mapped);
-            setIsOpen(true);
-            setLoading(false);
-            return;
+        const legacyResults = await new Promise((resolve) => {
+          const timer = setTimeout(() => resolve([]), 1500);
+          try {
+            const service = new placesLib.AutocompleteService();
+            service.getPlacePredictions(
+              { input: trimmed, componentRestrictions: { country: 'in' } },
+              (preds, status) => {
+                clearTimeout(timer);
+                if ((status === 'OK' || status === placesLib.PlacesServiceStatus?.OK) && preds && preds.length > 0) {
+                  resolve(preds);
+                } else {
+                  resolve([]);
+                }
+              }
+            );
+          } catch (e) {
+            clearTimeout(timer);
+            resolve([]);
           }
         });
+
+        if (legacyResults.length > 0) {
+          const mapped = legacyResults.map((p) => {
+            const main = p.structured_formatting?.main_text || p.description || trimmed;
+            const secondary = p.structured_formatting?.secondary_text || '';
+            return {
+              id: p.place_id,
+              mainText: main,
+              canonicalName: main,
+              secondaryText: secondary,
+              isGoogle: true,
+              placeId: p.place_id
+            };
+          });
+          setSuggestions(mapped);
+          setIsOpen(true);
+          setLoading(false);
+          return;
+        }
       } catch (legacyErr) {
         console.warn('Legacy AutocompleteService failed:', legacyErr);
       }
@@ -149,8 +194,35 @@ const GooglePlaceAutocomplete = ({ onPlaceSelect, initialValue = '', disabled = 
       isGoogle: false
     }));
 
-    setSuggestions(localMatches);
-    setIsOpen(localMatches.length > 0);
+    if (localMatches.length > 0) {
+      setSuggestions(localMatches);
+      setIsOpen(true);
+      setLoading(false);
+      return;
+    }
+
+    // Strategy 4: Online Backend Geocoding & Places Search Fallback
+    try {
+      const serverPlaces = await apiService.searchPlaces(trimmed);
+      if (serverPlaces && serverPlaces.length > 0) {
+        const serverMapped = serverPlaces.map((sp, idx) => ({
+          id: `server-${sp.name}-${idx}`,
+          mainText: sp.name,
+          canonicalName: sp.name,
+          secondaryText: `${sp.state}, ${sp.country}`,
+          lat: sp.lat,
+          lon: sp.lon,
+          isGoogle: false
+        }));
+        setSuggestions(serverMapped);
+        setIsOpen(true);
+        setLoading(false);
+        return;
+      }
+    } catch (e) {}
+
+    setSuggestions([]);
+    setIsOpen(false);
     setLoading(false);
   }, [placesLib, sessionToken, language]);
 
@@ -209,7 +281,7 @@ const GooglePlaceAutocomplete = ({ onPlaceSelect, initialValue = '', disabled = 
             fields: ['displayName', 'formattedAddress', 'location'],
             sessionToken: sessionToken || undefined
           }),
-          new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 1500))
+          new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 1800))
         ]);
 
         const rawLat = place.location?.lat;
@@ -220,12 +292,9 @@ const GooglePlaceAutocomplete = ({ onPlaceSelect, initialValue = '', disabled = 
         if (typeof rawLng === 'function') lon = rawLng.call(place.location);
         else if (typeof rawLng === 'number') lon = rawLng;
 
-        if (place.displayName) {
-          if (typeof place.displayName === 'string') {
-            placeName = place.displayName;
-          } else if (typeof place.displayName === 'object' && place.displayName !== null) {
-            placeName = place.displayName.text || place.displayName.name || placeName;
-          }
+        const resolvedName = extractText(place.displayName);
+        if (resolvedName) {
+          placeName = resolvedName;
         }
 
         // Reset session token for next search session
@@ -239,6 +308,22 @@ const GooglePlaceAutocomplete = ({ onPlaceSelect, initialValue = '', disabled = 
       } finally {
         setLoading(false);
       }
+    } else if (item.isGoogle && item.placeId && (!lat || !lon) && window.google?.maps?.places?.PlacesService) {
+      // Legacy PlacesService.getDetails
+      try {
+        await new Promise((resolve) => {
+          const dummyDiv = document.createElement('div');
+          const service = new window.google.maps.places.PlacesService(dummyDiv);
+          service.getDetails({ placeId: item.placeId, fields: ['name', 'geometry', 'formatted_address'] }, (place, status) => {
+            if (status === 'OK' && place && place.geometry?.location) {
+              lat = place.geometry.location.lat();
+              lon = place.geometry.location.lng();
+              if (place.name) placeName = place.name;
+            }
+            resolve();
+          });
+        });
+      } catch (e) {}
     }
 
     // 4. Auto-fetch weather immediately!

@@ -51,6 +51,20 @@ export const apiService = {
     }
   },
 
+  // 2b. Location Recommendations / Places Search
+  searchPlaces: async (query = '') => {
+    if (!query || query.trim().length < 2) return [];
+    try {
+      const res = await axios.get(`${API_BASE}/api/weather/places?query=${encodeURIComponent(query.trim())}`, { timeout: 2500 });
+      if (res.data && res.data.success && Array.isArray(res.data.places)) {
+        return res.data.places;
+      }
+      return [];
+    } catch {
+      return [];
+    }
+  },
+
   // 3. AI Crop Recommendation
   recommendCrop: async (payload) => {
     telemetry.track('AI_PREDICTION', '🌾 Submitting Crop Recommendation Query', payload);
