@@ -11,20 +11,122 @@ import advisoryRoutes from './routes/advisoryRoutes.js';
 import { predictCrop, predictFertilizer, calculateYield, predictDisease } from './services/mlEngine.js';
 import { logger } from './services/logger.js';
 
+import helmet from 'helmet';
+import rateLimit from 'express-rate-limit';
+
 dotenv.config();
 
 const app = express();
 const PORT = process.env.PORT || 5000;
 const FLASK_URL = process.env.FLASK_URL || 'http://127.0.0.1:5001';
 
-// Middlewares
-app.use(cors({
-  origin: '*',
-  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization']
+// ---------------------------------------------------------
+// 1. SECURITY HEADERS (Helmet & Fingerprint Protection)
+// ---------------------------------------------------------
+app.use(helmet({
+  contentSecurityPolicy: false, // Prevents breaking cross-origin maps & CDNs
+  crossOriginEmbedderPolicy: false
 }));
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+app.disable('x-powered-by');
+
+// ---------------------------------------------------------
+// 2. STRICT CORS (Authorized Access Only)
+// ---------------------------------------------------------
+const defaultAllowedOrigins = [
+  'https://agrihub-portal.onrender.com',
+  'http://localhost:5173',
+  'http://localhost:3000',
+  'http://localhost:5000',
+  'http://127.0.0.1:5173',
+  'http://127.0.0.1:3000',
+  'http://127.0.0.1:5000'
+];
+
+const customOrigins = (process.env.ALLOWED_ORIGINS || process.env.FRONTEND_URL || '')
+  .split(',')
+  .map(s => s.trim().replace(/\/$/, ''))
+  .filter(Boolean);
+
+const allowedOrigins = Array.from(new Set([...defaultAllowedOrigins, ...customOrigins]));
+
+app.use(cors({
+  origin: (origin, callback) => {
+    // Allow non-browser requests (e.g. Render health checks, curl, mobile clients, server-to-server)
+    if (!origin) return callback(null, true);
+
+    const isMatch = allowedOrigins.includes(origin) ||
+      origin.endsWith('.onrender.com') ||
+      /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
+
+    if (isMatch) {
+      return callback(null, true);
+    }
+
+    logger.warn('CORS_BLOCKED', `Blocked unauthorized origin: ${origin}`);
+    return callback(new Error(`CORS policy violation: Origin ${origin} is not authorized`));
+  },
+  credentials: true,
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'x-agrihub-client', 'x-requested-with']
+}));
+
+// ---------------------------------------------------------
+// 3. RATE LIMITING (DDoS & API Quota Protection)
+// ---------------------------------------------------------
+// A. Global API Rate Limiter
+const globalApiLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 300,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: 'Too many requests from this IP. Please try again after 15 minutes.'
+  }
+});
+app.use('/api', globalApiLimiter);
+
+// B. Weather Rate Limiter (Protects OpenWeather API Key quota from being drained by bots)
+const weatherLimiter = rateLimit({
+  windowMs: 1 * 60 * 1000, // 1 minute
+  max: 60,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: 'Weather rate limit exceeded. Please wait a moment before searching again.'
+  }
+});
+app.use('/api/weather', weatherLimiter);
+
+// C. ML Inference Rate Limiter (Protects CPU/RAM and Model Pipeline)
+const mlLimiter = rateLimit({
+  windowMs: 1 * 60 * 1000, // 1 minute
+  max: 40,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: 'AI prediction rate limit exceeded. Please wait a moment.'
+  }
+});
+app.use(['/predict', '/api/predict'], mlLimiter);
+
+// D. Telemetry Limiter (Throttles high-frequency client beacons)
+const telemetryLimiter = rateLimit({
+  windowMs: 1 * 60 * 1000,
+  max: 120,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { success: false, message: 'Telemetry flood throttled' }
+});
+app.use(['/api/telemetry/event', '/api/events'], telemetryLimiter);
+
+// ---------------------------------------------------------
+// 4. REQUEST BODY SIZE LIMITS (Prevents Large Payload DoS)
+// ---------------------------------------------------------
+app.use(express.json({ limit: '2mb' }));
+app.use(express.urlencoded({ extended: true, limit: '2mb' }));
 
 // HTTP Request Event Logger Middleware
 app.use(logger.httpMiddleware);
@@ -230,7 +332,12 @@ app.use((req, res) => {
 // Error handling middleware
 app.use((err, req, res, next) => {
   logger.error('Unhandled Server Error', err);
-  res.status(500).json({ success: false, message: 'Internal server error: ' + err.message });
+  const isDev = process.env.NODE_ENV !== 'production';
+  const status = err.status || (err.message?.includes('CORS') ? 403 : 500);
+  res.status(status).json({
+    success: false,
+    message: isDev || err.message?.includes('CORS') ? err.message : 'Internal server error occurred. Please try again.'
+  });
 });
 
 app.listen(PORT, () => {

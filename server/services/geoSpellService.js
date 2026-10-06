@@ -481,7 +481,7 @@ export async function geocodeCity(cityName, apiKey) {
   // 2. Try OpenWeather Direct Geocoding API if key available
   if (apiKey && apiKey !== 'XXXXXXXXXX' && apiKey.length > 10) {
     try {
-      const geoUrl = `http://api.openweathermap.org/geo/1.0/direct?q=${encodeURIComponent(cleanCity)},IN&limit=1&appid=${apiKey}`;
+      const geoUrl = `https://api.openweathermap.org/geo/1.0/direct?q=${encodeURIComponent(cleanCity)},IN&limit=1&appid=${apiKey}`;
       const geoRes = await axios.get(geoUrl, { timeout: 3500 });
       
       if (geoRes.data && geoRes.data.length > 0) {
@@ -498,6 +498,31 @@ export async function geocodeCity(cityName, apiKey) {
     } catch (err) {
       // Fallback below
     }
+  }
+
+  // 3. High-Precision Village, Taluk, and District Geocoding via OpenStreetMap (Covers all Indian villages)
+  try {
+    const osmUrl = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(cityName)}&format=json&limit=1&countrycodes=in`;
+    const osmRes = await axios.get(osmUrl, {
+      timeout: 2800,
+      headers: { 'User-Agent': 'AgriHub-GeoService/1.0' }
+    });
+    if (osmRes.data && osmRes.data.length > 0) {
+      const top = osmRes.data[0];
+      const parts = (top.display_name || '').split(',').map(s => s.trim());
+      const stateName = parts.length > 2 ? parts[parts.length - 2] : 'India';
+      return {
+        lat: parseFloat(top.lat),
+        lon: parseFloat(top.lon),
+        name: top.name || cleanCity,
+        district: parts.length > 3 ? parts[parts.length - 3] : '',
+        state: stateName,
+        country: 'IN',
+        source: 'osm_village_geocoding'
+      };
+    }
+  } catch (osmErr) {
+    // Fallback below
   }
 
   // C. Fallback coordinate generation for arbitrary location

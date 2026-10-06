@@ -1,6 +1,9 @@
 import axios from 'axios';
 import { telemetry } from './telemetry';
 
+// Set client identification header for secure backend authorization
+axios.defaults.headers.common['x-agrihub-client'] = 'portal-web';
+
 const API_BASE = (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_API_URL) ? import.meta.env.VITE_API_URL.replace(/\/$/, '') : 'http://localhost:5000';
 
 export const apiService = {

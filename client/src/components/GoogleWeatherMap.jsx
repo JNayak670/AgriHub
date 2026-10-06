@@ -23,8 +23,18 @@ const MapCameraUpdater = ({ lat, lon }) => {
   const map = useMap();
 
   useEffect(() => {
-    if (map && lat !== null && lon !== null && !isNaN(Number(lat)) && !isNaN(Number(lon))) {
-      map.panTo({ lat: Number(lat), lng: Number(lon) });
+    if (map && lat !== null && lon !== null) {
+      const nLat = Number(lat);
+      const nLon = Number(lon);
+      if (!isNaN(nLat) && !isNaN(nLon) && isFinite(nLat) && isFinite(nLon)) {
+        try {
+          map.panTo({ lat: nLat, lng: nLon });
+          const curZoom = typeof map.getZoom === 'function' ? map.getZoom() : null;
+          if (typeof curZoom === 'number' && curZoom < 12) {
+            map.setZoom(12);
+          }
+        } catch (e) {}
+      }
     }
   }, [map, lat, lon]);
 
@@ -41,17 +51,26 @@ const GoogleWeatherMap = ({
   apiKeyPresent = false
 }) => {
   const { language } = useLanguage();
-  const displayCityName = getLocalizedCityName(cityName, language) || cityName;
+  const rawCityStr = (typeof cityName === 'string' && cityName && cityName !== '[object Object]') ? cityName : 'Kolkata';
+  const displayCityName = getLocalizedCityName(rawCityStr, language) || rawCityStr;
+  
+  const numLat = Number(lat);
+  const numLon = Number(lon);
+  const safeLat = (!isNaN(numLat) && isFinite(numLat) && numLat !== 0) ? numLat : 22.5726;
+  const safeLon = (!isNaN(numLon) && isFinite(numLon) && numLon !== 0) ? numLon : 88.3639;
+
   const [mapType, setMapType] = useState('roadmap'); // 'roadmap' | 'hybrid'
   const [copied, setCopied] = useState(false);
   const [keyModalOpen, setKeyModalOpen] = useState(false);
 
-  const googleMapsUrl = `https://www.google.com/maps/search/?api=1&query=${lat},${lon}`;
+  const googleMapsUrl = `https://www.google.com/maps/search/?api=1&query=${safeLat},${safeLon}`;
 
   const handleCopyCoords = () => {
-    navigator.clipboard.writeText(`${lat.toFixed(4)}, ${lon.toFixed(4)}`);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    try {
+      navigator.clipboard.writeText(`${safeLat.toFixed(4)}, ${safeLon.toFixed(4)}`);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch (e) {}
   };
 
   const handleMapClick = (e) => {
@@ -102,7 +121,7 @@ const GoogleWeatherMap = ({
             title="Click to copy exact Lat/Lon"
           >
             <Compass size={13} className="text-amber-300" />
-            <span>{Number(lat).toFixed(4)}°N, {Number(lon).toFixed(4)}°E</span>
+            <span>{safeLat.toFixed(4)}°N, {safeLon.toFixed(4)}°E</span>
             {copied ? <Check size={12} className="text-emerald-400" /> : <Copy size={12} className="opacity-70" />}
           </button>
 
@@ -141,8 +160,8 @@ const GoogleWeatherMap = ({
           // Full WebGL Google Maps Platform with AdvancedMarkerElement
           <Map
             mapId="DEMO_MAP_ID"
-            defaultCenter={{ lat: Number(lat), lng: Number(lon) }}
-            center={{ lat: Number(lat), lng: Number(lon) }}
+            defaultCenter={{ lat: safeLat, lng: safeLon }}
+            center={{ lat: safeLat, lng: safeLon }}
             defaultZoom={11}
             mapTypeId={mapType}
             onClick={handleMapClick}
@@ -151,12 +170,12 @@ const GoogleWeatherMap = ({
             gestureHandling="greedy"
             disableDefaultUI={false}
           >
-            <MapCameraUpdater lat={lat} lon={lon} />
+            <MapCameraUpdater lat={safeLat} lon={safeLon} />
 
             {/* AdvancedMarker Element at Selected Location */}
             <AdvancedMarker 
-              key={`marker-${cityName}-${lat}-${lon}`}
-              position={{ lat: Number(lat), lng: Number(lon) }}
+              key={`marker-${displayCityName}-${safeLat}-${safeLon}`}
+              position={{ lat: safeLat, lng: safeLon }}
               title={`${displayCityName} (${temperature}°C)`}
             >
               {/* Custom High-Visibility Pin for Farmers */}
@@ -179,7 +198,7 @@ const GoogleWeatherMap = ({
           <div className="w-full h-full relative">
             <iframe
               title="Google Map Live Farm Station"
-              src={`https://maps.google.com/maps?q=${lat},${lon}&t=${mapType === 'hybrid' ? 'k' : 'm'}&z=11&output=embed`}
+              src={`https://maps.google.com/maps?q=${safeLat},${safeLon}&t=${mapType === 'hybrid' ? 'k' : 'm'}&z=11&output=embed`}
               width="100%"
               height="100%"
               style={{ border: 0 }}
@@ -214,7 +233,7 @@ const GoogleWeatherMap = ({
           <span className="font-bold text-sky-900">📍 Station:</span>
           <span>{displayCityName}</span>
           <span className="text-slate-300">•</span>
-          <span className="text-slate-500 font-mono">Coordinates: {Number(lat).toFixed(4)}°N, {Number(lon).toFixed(4)}°E</span>
+          <span className="text-slate-500 font-mono">Coordinates: {safeLat.toFixed(4)}°N, {safeLon.toFixed(4)}°E</span>
         </div>
 
         <div className="flex items-center gap-3 text-[10px]">

@@ -9,10 +9,13 @@ import { apiService } from '../services/apiService';
 
 // Helper to safely extract string text from Google Maps FormattableText objects
 const extractText = (val, fallback = '') => {
-  if (!val) return fallback;
-  if (typeof val === 'string' && val !== '[object Object]') return val;
+  if (val === null || val === undefined) return fallback;
+  if (typeof val === 'string') return val !== '[object Object]' ? val : fallback;
+  if (typeof val === 'number') return String(val);
   if (typeof val.text === 'string' && val.text) return val.text;
   if (typeof val.name === 'string' && val.name) return val.name;
+  if (typeof val.displayName === 'string' && val.displayName) return val.displayName;
+  if (typeof val.formattedAddress === 'string' && val.formattedAddress) return val.formattedAddress;
   if (typeof val.toString === 'function') {
     const s = val.toString();
     if (s && s !== '[object Object]') return s;
@@ -20,7 +23,7 @@ const extractText = (val, fallback = '') => {
   return fallback;
 };
 
-const GooglePlaceAutocomplete = ({ onPlaceSelect, initialValue = '', disabled = false }) => {
+const GooglePlaceAutocomplete = ({ onPlaceSelect, onQueryChange, initialValue = '', disabled = false }) => {
   const { t, language } = useLanguage();
   const [query, setQuery] = useState(initialValue);
   const [suggestions, setSuggestions] = useState([]);
@@ -231,6 +234,7 @@ const GooglePlaceAutocomplete = ({ onPlaceSelect, initialValue = '', disabled = 
     const val = e.target.value;
     setQuery(val);
     setSelectedIndex(-1);
+    if (onQueryChange) onQueryChange(val);
 
     if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
 
@@ -246,6 +250,72 @@ const GooglePlaceAutocomplete = ({ onPlaceSelect, initialValue = '', disabled = 
     }, 250);
   };
 
+  // Direct Geocoding for ANY village, town, or district in India / Worldwide
+  const resolveDirectLocation = async (text) => {
+    const trimmed = (text || '').trim();
+    if (!trimmed) return;
+    setLoading(true);
+
+    // 1. Check Google Maps Geocoder (pinpoints any village, road, or farm in India)
+    if (window.google?.maps?.Geocoder) {
+      try {
+        const geocoder = new window.google.maps.Geocoder();
+        const geoResult = await new Promise((resolve) => {
+          geocoder.geocode({ address: trimmed, region: 'in' }, (results, status) => {
+            if (status === 'OK' && results && results[0]) {
+              resolve(results[0]);
+            } else {
+              resolve(null);
+            }
+          });
+        });
+
+        if (geoResult && geoResult.geometry?.location) {
+          const rawLat = geoResult.geometry.location.lat;
+          const rawLng = geoResult.geometry.location.lng;
+          const lat = typeof rawLat === 'function' ? rawLat.call(geoResult.geometry.location) : Number(rawLat);
+          const lon = typeof rawLng === 'function' ? rawLng.call(geoResult.geometry.location) : Number(rawLng);
+          const placeName = geoResult.address_components?.[0]?.long_name || trimmed;
+          const address = geoResult.formatted_address;
+          setLoading(false);
+          setIsOpen(false);
+          setSuggestions([]);
+          if (onPlaceSelect) onPlaceSelect({ name: String(placeName), address: String(address || ''), lat, lon });
+          return;
+        }
+      } catch (e) {}
+    }
+
+    // 2. Check offline local database
+    const local = searchPlacesFallback(trimmed, language)[0];
+    if (local && local.lat && local.lon) {
+      setLoading(false);
+      setIsOpen(false);
+      setSuggestions([]);
+      if (onPlaceSelect) onPlaceSelect({ name: local.canonicalName || local.displayName, address: `${local.state}, ${local.country}`, lat: local.lat, lon: local.lon });
+      return;
+    }
+
+    // 3. Check online backend village search
+    try {
+      const places = await apiService.searchPlaces(trimmed);
+      if (places && places.length > 0) {
+        const top = places[0];
+        setLoading(false);
+        setIsOpen(false);
+        setSuggestions([]);
+        if (onPlaceSelect) onPlaceSelect({ name: top.name, address: `${top.state}, ${top.country}`, lat: top.lat, lon: top.lon });
+        return;
+      }
+    } catch (e) {}
+
+    // 4. Fallback to name passthrough
+    setLoading(false);
+    setIsOpen(false);
+    setSuggestions([]);
+    if (onPlaceSelect) onPlaceSelect({ name: trimmed, lat: null, lon: null });
+  };
+
   // Handle suggestion selection: instantly stop suggestions, fill input, and auto-fetch weather!
   const handleSelectSuggestion = async (item) => {
     // 1. Instantly STOP suggestions, clear dropdown, and dismiss focus
@@ -254,6 +324,7 @@ const GooglePlaceAutocomplete = ({ onPlaceSelect, initialValue = '', disabled = 
     setSuggestions([]);
     setSelectedIndex(-1);
     setQuery(item.mainText);
+    if (onQueryChange) onQueryChange(item.mainText);
     inputRef.current?.blur();
 
     // 2. Pre-resolve coordinates from item or local database
@@ -326,6 +397,24 @@ const GooglePlaceAutocomplete = ({ onPlaceSelect, initialValue = '', disabled = 
       } catch (e) {}
     }
 
+    // If still missing coordinates, use Google Maps Geocoder
+    if ((!lat || !lon) && window.google?.maps?.Geocoder) {
+      try {
+        const geocoder = new window.google.maps.Geocoder();
+        const fullAddr = `${item.mainText}${item.secondaryText ? ', ' + item.secondaryText : ''}`;
+        const geoRes = await new Promise((resolve) => {
+          geocoder.geocode({ address: fullAddr, region: 'in' }, (res, status) => {
+            if (status === 'OK' && res && res[0]?.geometry?.location) resolve(res[0]);
+            else resolve(null);
+          });
+        });
+        if (geoRes) {
+          lat = geoRes.geometry.location.lat();
+          lon = geoRes.geometry.location.lng();
+        }
+      } catch (e) {}
+    }
+
     // 4. Auto-fetch weather immediately!
     if (onPlaceSelect) {
       onPlaceSelect({
@@ -342,12 +431,12 @@ const GooglePlaceAutocomplete = ({ onPlaceSelect, initialValue = '', disabled = 
     if (!isOpen || suggestions.length === 0) {
       if (e.key === 'Enter') {
         e.preventDefault();
-        if (query.trim() && onPlaceSelect) {
+        if (query.trim()) {
           if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
           setIsOpen(false);
           setSuggestions([]);
           inputRef.current?.blur();
-          onPlaceSelect({ name: query.trim(), lat: null, lon: null });
+          resolveDirectLocation(query.trim());
         }
       }
       return;
@@ -363,12 +452,12 @@ const GooglePlaceAutocomplete = ({ onPlaceSelect, initialValue = '', disabled = 
       e.preventDefault();
       if (selectedIndex >= 0 && selectedIndex < suggestions.length) {
         handleSelectSuggestion(suggestions[selectedIndex]);
-      } else if (query.trim() && onPlaceSelect) {
+      } else if (query.trim()) {
         if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
         setIsOpen(false);
         setSuggestions([]);
         inputRef.current?.blur();
-        onPlaceSelect({ name: query.trim(), lat: null, lon: null });
+        resolveDirectLocation(query.trim());
       }
     } else if (e.key === 'Escape') {
       setIsOpen(false);
@@ -379,6 +468,7 @@ const GooglePlaceAutocomplete = ({ onPlaceSelect, initialValue = '', disabled = 
   const handleClear = () => {
     if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
     setQuery('');
+    if (onQueryChange) onQueryChange('');
     setSuggestions([]);
     setIsOpen(false);
     inputRef.current?.focus();
@@ -471,7 +561,7 @@ const GooglePlaceAutocomplete = ({ onPlaceSelect, initialValue = '', disabled = 
 
                   <div className="flex-1 min-w-0">
                     <div className="text-sm font-bold text-slate-900 truncate flex items-center gap-2">
-                      <span>{item.mainText}</span>
+                      <span>{extractText(item.mainText, 'Location')}</span>
                       {item.isGoogle && (
                         <span className="text-[9px] font-black uppercase tracking-wider bg-emerald-100 text-emerald-800 px-1.5 py-0.2 rounded">
                           Google Place
@@ -480,7 +570,7 @@ const GooglePlaceAutocomplete = ({ onPlaceSelect, initialValue = '', disabled = 
                     </div>
                     {item.secondaryText && (
                       <div className="text-xs text-slate-500 font-medium truncate mt-0.5">
-                        {item.secondaryText}
+                        {extractText(item.secondaryText, '')}
                       </div>
                     )}
                   </div>

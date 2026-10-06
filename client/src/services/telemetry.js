@@ -30,7 +30,10 @@ const sendBeacon = async (payload) => {
   try {
     await fetch(TELEMETRY_ENDPOINT, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 
+        'Content-Type': 'application/json',
+        'x-agrihub-client': 'portal-web'
+      },
       body: JSON.stringify(payload),
       keepalive: true
     });

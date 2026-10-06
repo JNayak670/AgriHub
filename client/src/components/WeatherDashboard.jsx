@@ -27,7 +27,55 @@ import { getLocalizedCityName } from '../constants/indianPlaces';
 import GooglePlaceAutocomplete from './GooglePlaceAutocomplete';
 import GoogleWeatherMap from './GoogleWeatherMap';
 
-const WeatherDashboard = () => {
+// Error Boundary to prevent weather search crashes from blanking the page
+class WeatherErrorBoundary extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false, error: null };
+  }
+
+  static getDerivedStateFromError(error) {
+    return { hasError: true, error };
+  }
+
+  componentDidCatch(error, errorInfo) {
+    console.warn('WeatherDashboard ErrorBoundary caught error:', error, errorInfo);
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="bg-white rounded-3xl p-6 sm:p-8 border-2 border-amber-300 text-center space-y-4 max-w-lg mx-auto my-8 shadow-xl">
+          <div className="w-14 h-14 bg-amber-100 text-amber-700 rounded-2xl flex items-center justify-center mx-auto text-3xl font-black">
+            ⛅
+          </div>
+          <h3 className="text-xl font-black text-slate-900">Weather Station Recovered</h3>
+          <p className="text-xs text-slate-600">
+            A temporary map synchronization issue occurred during the search.
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              try {
+                sessionStorage.removeItem('agrihub_weather_city');
+                sessionStorage.removeItem('agrihub_weather_lat');
+                sessionStorage.removeItem('agrihub_weather_lon');
+              } catch (e) {}
+              this.setState({ hasError: false, error: null });
+              window.location.reload();
+            }}
+            className="px-6 py-2.5 bg-sky-600 hover:bg-sky-700 text-white rounded-xl text-xs font-black transition-all shadow-md cursor-pointer"
+          >
+            Reset Weather Station
+          </button>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
+const WeatherDashboardContent = () => {
   const { t, language } = useLanguage();
   const [city, setCity] = useState('');
   const [loading, setLoading] = useState(false);
@@ -44,10 +92,13 @@ const WeatherDashboard = () => {
       const savedCity = sessionStorage.getItem('agrihub_weather_city');
       const savedLat = sessionStorage.getItem('agrihub_weather_lat');
       const savedLon = sessionStorage.getItem('agrihub_weather_lon');
-      if (savedCity && savedLat && savedLon) {
+      const numLat = Number(savedLat);
+      const numLon = Number(savedLon);
+
+      if (savedCity && typeof savedCity === 'string' && savedCity !== '[object Object]' && !isNaN(numLat) && !isNaN(numLon) && isFinite(numLat) && isFinite(numLon) && numLat !== 0) {
         return {
           city: savedCity,
-          coordinates: { lat: Number(savedLat), lon: Number(savedLon) },
+          coordinates: { lat: numLat, lon: numLon },
           state: 'India',
           country: 'IN',
           temp: 28,
@@ -119,21 +170,29 @@ const WeatherDashboard = () => {
     { key: 'delhi', label: getLocalizedCityName('Delhi', language), query: 'Delhi', lat: 28.6139, lon: 77.2090 }
   ];
 
+  const parseCoord = (val, fallback) => {
+    if (val === null || val === undefined) return fallback;
+    const n = Number(val);
+    return (!isNaN(n) && isFinite(n) && n !== 0) ? n : fallback;
+  };
+
   const fetchWeather = async (targetCity = city, targetLat = null, targetLon = null) => {
-    if (!targetCity && (targetLat === null || targetLon === null)) return;
+    const rawCityName = typeof targetCity === 'string' 
+      ? targetCity.trim() 
+      : (targetCity?.name || targetCity?.mainText || '');
+    const cleanCityName = (rawCityName && rawCityName !== '[object Object]') ? rawCityName : (city || 'Kolkata');
+
+    if (!cleanCityName && (targetLat === null || targetLon === null)) return;
     setLoading(true);
     setError(null);
 
     try {
-      const response = await apiService.getWeather(targetCity, targetLat, targetLon);
+      const response = await apiService.getWeather(cleanCityName, targetLat, targetLon);
       if (response && response.data) {
-        const newCity = response.data.city || targetCity;
-        const newLat = (targetLat !== null && targetLon !== null) 
-          ? Number(targetLat)
-          : (response.data.coordinates?.lat || 22.5726);
-        const newLon = (targetLat !== null && targetLon !== null)
-          ? Number(targetLon)
-          : (response.data.coordinates?.lon || 88.3639);
+        const d = response.data;
+        const newCity = (typeof d.city === 'string' && d.city && d.city !== '[object Object]') ? d.city : cleanCityName;
+        const newLat = parseCoord(targetLat, parseCoord(d.coordinates?.lat, 22.5726));
+        const newLon = parseCoord(targetLon, parseCoord(d.coordinates?.lon, 88.3639));
 
         try {
           sessionStorage.setItem('agrihub_weather_city', newCity);
@@ -143,13 +202,21 @@ const WeatherDashboard = () => {
 
         setWeatherData(prev => ({
           ...prev,
-          ...response.data,
+          ...d,
           city: newCity,
-          coordinates: { lat: newLat, lon: newLon }
+          condition: d.condition || prev?.condition || 'Clear',
+          description: d.description || d.condition || prev?.description || 'Clear sky',
+          temp: (typeof d.temp === 'number' && !isNaN(d.temp)) ? d.temp : (prev?.temp ?? 28),
+          humidity: (typeof d.humidity === 'number' && !isNaN(d.humidity)) ? d.humidity : (prev?.humidity ?? 60),
+          windSpeed: (typeof d.windSpeed === 'number' && !isNaN(d.windSpeed)) ? d.windSpeed : (prev?.windSpeed ?? 10),
+          state: d.state || prev?.state || 'India',
+          country: d.country || prev?.country || 'IN',
+          coordinates: { lat: newLat, lon: newLon },
+          forecast: (Array.isArray(d.forecast) && d.forecast.length > 0) ? d.forecast : (prev?.forecast || [])
         }));
       }
     } catch (err) {
-      console.error("Error fetching weather:", err);
+      console.warn("Weather fetch fallback engaged:", err);
       setError("Could not load weather data for this location.");
     } finally {
       setLoading(false);
@@ -158,18 +225,20 @@ const WeatherDashboard = () => {
 
   // Handle selection from Google Places Autocomplete
   const handlePlaceSelect = ({ name, address, lat, lon }) => {
-    setCity(name);
-    fetchWeather(name, lat, lon);
+    const safeName = typeof name === 'string' ? name : 'Selected Location';
+    setCity(safeName);
+    fetchWeather(safeName, lat, lon);
   };
 
   // Handle click on the Google Map
   const handleMapLocationSelect = ({ name, lat, lon }) => {
-    fetchWeather(name, lat, lon);
+    const safeName = typeof name === 'string' ? name : 'Selected Location';
+    fetchWeather(safeName, lat, lon);
   };
 
-
-  // Weather Emoji Icon Resolver
-  const getWeatherIcon = (condition = '') => {
+  // Weather Emoji Icon Resolver (Fail-safe against null / undefined / objects)
+  const getWeatherIcon = (condition) => {
+    if (!condition || typeof condition !== 'string') return '⛅';
     const c = condition.toLowerCase();
     if (c.includes('rain') || c.includes('drizzle')) return '🌧️';
     if (c.includes('thunder') || c.includes('storm')) return '⛈️';
@@ -179,9 +248,13 @@ const WeatherDashboard = () => {
     return '☀️';
   };
 
-  // Farmer Advisory generation
-  const getAdvisory = (temp, humidity, wind, condition = '') => {
-    const c = condition.toLowerCase();
+  // Farmer Advisory generation (Fail-safe against non-numeric or null fields)
+  const getAdvisory = (temp, humidity, wind, condition) => {
+    const t = (typeof temp === 'number' && !isNaN(temp)) ? temp : 28;
+    const h = (typeof humidity === 'number' && !isNaN(humidity)) ? humidity : 60;
+    const w = (typeof wind === 'number' && !isNaN(wind)) ? wind : 10;
+    const c = (typeof condition === 'string' ? condition : '').toLowerCase();
+
     if (c.includes('rain') || c.includes('thunder')) {
       return {
         title: "Rain Imminent - Postpone Spraying & Harvesting",
@@ -190,21 +263,21 @@ const WeatherDashboard = () => {
         icon: <Droplets className="text-blue-600" size={24} />
       };
     }
-    if (wind > 20) {
+    if (w > 20) {
       return {
         title: "High Wind Alert - Do Not Spray Today",
         desc: "Wind speed is over 20 km/h. Spraying pesticides or liquid fertilizers now will cause chemical drift and wastage.",
         color: "bg-rose-50 border-rose-300 text-rose-950",
         icon: <AlertCircle className="text-rose-600" size={24} />
       };
-    } else if (humidity > 75) {
+    } else if (h > 75) {
       return {
         title: "High Air Moisture - Watch for Fungal Leaf Blight",
         desc: "Elevated air moisture promotes fungal spore germination. Check leaf undersides and ensure proper field drainage.",
         color: "bg-amber-50 border-amber-300 text-amber-950",
         icon: <ShieldAlert className="text-amber-600" size={24} />
       };
-    } else if (temp > 35) {
+    } else if (t > 35) {
       return {
         title: "High Heat Stress - Irrigate in Evening",
         desc: "High daytime temperature. Schedule irrigation during early morning or late sunset to minimize evaporation loss.",
@@ -220,9 +293,9 @@ const WeatherDashboard = () => {
     };
   };
 
-  const advisory = getAdvisory(weatherData.temp, weatherData.humidity, weatherData.windSpeed, weatherData.condition);
-  const currentLat = weatherData.coordinates?.lat || 22.5726;
-  const currentLon = weatherData.coordinates?.lon || 88.3639;
+  const advisory = getAdvisory(weatherData?.temp, weatherData?.humidity, weatherData?.windSpeed, weatherData?.condition);
+  const currentLat = parseCoord(weatherData?.coordinates?.lat, 22.5726);
+  const currentLon = parseCoord(weatherData?.coordinates?.lon, 88.3639);
 
   // Content body
   const content = (
@@ -271,6 +344,7 @@ const WeatherDashboard = () => {
           <div className="flex-1">
             <GooglePlaceAutocomplete 
               onPlaceSelect={handlePlaceSelect} 
+              onQueryChange={setCity}
               initialValue={city}
               disabled={loading}
             />
@@ -280,9 +354,35 @@ const WeatherDashboard = () => {
           <button 
             type="button" 
             onClick={() => {
-              const target = (city && city.trim()) || weatherData.city || 'Kolkata';
-              const isSameCity = (weatherData.city || '').toLowerCase() === target.toLowerCase();
-              fetchWeather(target, isSameCity ? currentLat : null, isSameCity ? currentLon : null);
+              const rawCity = typeof city === 'string' ? city.trim() : '';
+              const fallbackCity = (typeof weatherData?.city === 'string' && weatherData.city !== '[object Object]') ? weatherData.city : 'Kolkata';
+              const target = rawCity || fallbackCity;
+              const isSameCity = (fallbackCity || '').toLowerCase() === target.toLowerCase();
+              if (isSameCity) {
+                fetchWeather(target, currentLat, currentLon);
+                return;
+              }
+
+              // Use Google Maps Geocoder if available to pinpoint village / district GPS
+              if (window.google?.maps?.Geocoder) {
+                try {
+                  const geocoder = new window.google.maps.Geocoder();
+                  geocoder.geocode({ address: target, region: 'in' }, (results, status) => {
+                    if (status === 'OK' && results && results[0]?.geometry?.location) {
+                      const loc = results[0].geometry.location;
+                      const latVal = typeof loc.lat === 'function' ? loc.lat() : Number(loc.lat);
+                      const lonVal = typeof loc.lng === 'function' ? loc.lng() : Number(loc.lng);
+                      const placeName = results[0].address_components?.[0]?.long_name || target;
+                      fetchWeather(placeName, latVal, lonVal);
+                    } else {
+                      fetchWeather(target, null, null);
+                    }
+                  });
+                  return;
+                } catch (e) {}
+              }
+
+              fetchWeather(target, null, null);
             }}
             disabled={loading}
             className="bg-sky-600 hover:bg-sky-700 active:scale-[0.98] text-white px-7 py-3.5 rounded-2xl font-black transition-all shadow-md flex items-center justify-center gap-2 shrink-0 cursor-pointer"
@@ -335,7 +435,7 @@ const WeatherDashboard = () => {
                   <MapPin size={14} className="text-amber-300" /> Selected Google Maps Station
                 </span>
                 <h2 translate="no" className="notranslate text-3xl sm:text-4xl font-black mt-1 text-white tracking-tight">
-                  {getLocalizedCityName(weatherData.city, language) || weatherData.city}
+                  {getLocalizedCityName(String(weatherData?.city || 'Kolkata'), language) || String(weatherData?.city || 'Kolkata')}
                 </h2>
                 <div className="flex flex-wrap items-center gap-2 mt-1.5">
                   <span translate="no" className="notranslate text-xs font-bold text-sky-200">
@@ -482,21 +582,24 @@ const WeatherDashboard = () => {
   );
 
   // If a Google Maps API Key is active, wrap with APIProvider to load Google Maps JS SDK
-  if (googleMapsKey && googleMapsKey.trim().length > 5) {
-    return (
-      <APIProvider 
-        apiKey={googleMapsKey.trim()} 
-        libraries={['places', 'marker']}
-        solutionChannel="GMP_visgl_reactgooglemaps_v1"
-        region="IN"
-      >
-        {content}
-      </APIProvider>
-    );
-  }
+  const renderedContent = (googleMapsKey && googleMapsKey.trim().length > 5) ? (
+    <APIProvider 
+      apiKey={googleMapsKey.trim()} 
+      libraries={['places', 'marker']}
+      solutionChannel="GMP_visgl_reactgooglemaps_v1"
+      region="IN"
+    >
+      {content}
+    </APIProvider>
+  ) : content;
 
-  // Graceful standalone render (uses embedded interactive Google Map & 150+ Indian farming hubs autocomplete)
-  return content;
+  return renderedContent;
 };
+
+const WeatherDashboard = () => (
+  <WeatherErrorBoundary>
+    <WeatherDashboardContent />
+  </WeatherErrorBoundary>
+);
 
 export default WeatherDashboard;

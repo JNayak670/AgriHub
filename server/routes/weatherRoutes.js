@@ -41,7 +41,7 @@ router.get('/places', async (req, res) => {
     // 2. OpenWeather Direct Geocoding search if key exists and fewer than 5 places found
     if (apiKey && apiKey !== 'XXXXXXXXXX' && apiKey.length > 10 && places.length < 5) {
       try {
-        const geoUrl = `http://api.openweathermap.org/geo/1.0/direct?q=${encodeURIComponent(rawQuery)},IN&limit=5&appid=${apiKey}`;
+        const geoUrl = `https://api.openweathermap.org/geo/1.0/direct?q=${encodeURIComponent(rawQuery)},IN&limit=5&appid=${apiKey}`;
         const geoRes = await axios.get(geoUrl, { timeout: 2500 });
         if (geoRes.data && Array.isArray(geoRes.data)) {
           for (const item of geoRes.data) {
@@ -62,6 +62,37 @@ router.get('/places', async (req, res) => {
       } catch (e) {
         // Fallback gracefully
       }
+    }
+
+    // 3. OpenStreetMap Village & District Search (covers every Indian village and block)
+    if (places.length < 4) {
+      try {
+        const osmUrl = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(rawQuery)}&format=json&limit=5&countrycodes=in`;
+        const osmRes = await axios.get(osmUrl, {
+          timeout: 2200,
+          headers: { 'User-Agent': 'AgriHub-GeoService/1.0' }
+        });
+        if (osmRes.data && Array.isArray(osmRes.data)) {
+          for (const item of osmRes.data) {
+            const placeKey = (item.name || '').toLowerCase();
+            if (!seen.has(placeKey)) {
+              seen.add(placeKey);
+              const parts = (item.display_name || '').split(',').map(s => s.trim());
+              const stateName = parts.length > 2 ? parts[parts.length - 2] : 'India';
+              const districtName = parts.length > 3 ? parts[parts.length - 3] : '';
+              places.push({
+                name: item.name || rawQuery,
+                state: districtName ? `${districtName}, ${stateName}` : stateName,
+                country: 'IN',
+                lat: parseFloat(item.lat),
+                lon: parseFloat(item.lon),
+                source: 'osm_village_geocoding'
+              });
+              if (places.length >= 8) break;
+            }
+          }
+        }
+      } catch (e) {}
     }
 
     return res.status(200).json({ success: true, places });
