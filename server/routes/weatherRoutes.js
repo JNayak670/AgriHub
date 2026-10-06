@@ -179,6 +179,17 @@ router.get('/', async (req, res) => {
     } else {
       logger.weather(`🔍 Weather Search Query ➜ "${rawInput}"`);
       const geo = await geocodeCity(rawInput, apiKey);
+
+      // Explicitly reject invalid or unrecognized place names
+      if (!geo || geo.valid === false || geo.notFound || isNaN(geo.lat) || isNaN(geo.lon)) {
+        logger.warn('WEATHER', `Unrecognized location search: "${rawInput}"`);
+        return res.status(404).json({
+          success: false,
+          errorType: 'INVALID_LOCATION',
+          message: `Location "${rawInput}" could not be found. Please enter a valid place name or select a suggestion from Google Maps recommendations.`
+        });
+      }
+
       lat = geo.lat;
       lon = geo.lon;
       state = geo.state || 'India';

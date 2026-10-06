@@ -65,7 +65,13 @@ export const apiService = {
       telemetry.track('WEATHER_RESULT', `🌤️ Weather Loaded: ${city} (${data?.temp}°C, ${data?.condition})`, data);
       return res.data;
     } catch (e) {
-      // Local smart weather generator
+      // If the server explicitly rejected the location (e.g. 404 INVALID_LOCATION), pass through the error
+      if (e.response?.data && e.response.data.success === false) {
+        telemetry.track('WEATHER_ERROR', `⚠️ Weather location rejected: "${city}"`, e.response.data);
+        return e.response.data;
+      }
+
+      // Local smart weather generator for network timeouts or offline mode
       const cleanCity = (city || 'Pune').charAt(0).toUpperCase() + (city || 'Pune').slice(1);
       const fallbackResult = {
         success: true,

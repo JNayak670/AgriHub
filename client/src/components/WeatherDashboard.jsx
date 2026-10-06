@@ -7,6 +7,7 @@ import {
   Wind, 
   Sun, 
   AlertCircle, 
+  AlertTriangle,
   MapPin, 
   CheckCircle2, 
   ShieldAlert, 
@@ -148,6 +149,7 @@ const WeatherDashboardContent = () => {
   };
 
   const [weatherData, setWeatherData] = useState(getInitialWeather);
+  const [invalidLocationError, setInvalidLocationError] = useState(null);
 
   // Restore weather on initial load if location was saved
   useEffect(() => {
@@ -197,7 +199,20 @@ const WeatherDashboardContent = () => {
       if (currentRequestId !== locationRequestIdRef.current) {
         return;
       }
+
+      // Check if location was explicitly rejected or unrecognized
+      if (response && response.success === false) {
+        setInvalidLocationError(
+          response.message || `Location "${cleanCityName}" not found. Please enter a valid place name or select from Google Maps recommendations.`
+        );
+        return;
+      }
+
       if (response && response.data) {
+        // Clear any previous error on success
+        setInvalidLocationError(null);
+        setError(null);
+
         const d = response.data;
         const newCity = (typeof d.city === 'string' && d.city && d.city !== '[object Object]') ? d.city : cleanCityName;
         const newLat = parseCoord(targetLat, parseCoord(d.coordinates?.lat, 22.5726));
@@ -227,7 +242,7 @@ const WeatherDashboardContent = () => {
     } catch (err) {
       if (currentRequestId !== locationRequestIdRef.current) return;
       console.warn("Weather fetch fallback engaged:", err);
-      setError("Could not load weather data for this location.");
+      setInvalidLocationError(`Could not find weather for "${cleanCityName}". Please enter a valid place name or use Google Maps recommendations.`);
     } finally {
       if (currentRequestId === locationRequestIdRef.current) {
         setLoading(false);
@@ -238,6 +253,7 @@ const WeatherDashboardContent = () => {
   // Handle selection from Google Places Autocomplete
   const handlePlaceSelect = ({ name, address, lat, lon }) => {
     const reqId = ++locationRequestIdRef.current;
+    setInvalidLocationError(null);
     if (typeof name === 'string' && name.trim()) {
       setCity(name.trim());
     }
@@ -248,6 +264,7 @@ const WeatherDashboardContent = () => {
   // Handle click on the Google Map
   const handleMapLocationSelect = ({ name, lat, lon }) => {
     const reqId = ++locationRequestIdRef.current;
+    setInvalidLocationError(null);
     if (typeof name === 'string' && name.trim()) {
       setCity(name.trim());
     }
@@ -363,7 +380,11 @@ const WeatherDashboardContent = () => {
           <div className="flex-1">
             <GooglePlaceAutocomplete 
               onPlaceSelect={handlePlaceSelect} 
-              onQueryChange={setCity}
+              onQueryChange={(val) => {
+                setCity(val);
+                if (invalidLocationError) setInvalidLocationError(null);
+              }}
+              onInvalidPlace={(msg) => setInvalidLocationError(msg)}
               initialValue={city}
               disabled={loading}
             />
@@ -374,6 +395,11 @@ const WeatherDashboardContent = () => {
             type="button" 
             onClick={() => {
               const rawCity = typeof city === 'string' ? city.trim() : '';
+              if (!rawCity) {
+                setInvalidLocationError(t('weather.emptyPlaceError', 'Please enter a valid place name or select from Google Maps recommendations.'));
+                return;
+              }
+              setInvalidLocationError(null);
               const fallbackCity = (typeof weatherData?.city === 'string' && weatherData.city !== '[object Object]') ? weatherData.city : 'Kolkata';
               const target = rawCity || fallbackCity;
               const isSameCity = (fallbackCity || '').toLowerCase() === target.toLowerCase();
@@ -396,6 +422,7 @@ const WeatherDashboardContent = () => {
                     }
 
                     if (status === 'OK' && results && results[0]?.geometry?.location) {
+                      setInvalidLocationError(null);
                       const loc = results[0].geometry.location;
                       const rawLat = typeof loc.lat === 'function' ? loc.lat() : Number(loc.lat);
                       const rawLng = typeof loc.lng === 'function' ? loc.lng() : Number(loc.lng);
@@ -404,6 +431,7 @@ const WeatherDashboardContent = () => {
                       const placeName = results[0].address_components?.[0]?.long_name || target;
                       fetchWeather(placeName, latVal, lonVal, geocodeReqId);
                     } else {
+                      // Try backend geocoding if Google Geocoder fails
                       fetchWeather(target, null, null, geocodeReqId);
                     }
                   });
@@ -421,6 +449,45 @@ const WeatherDashboardContent = () => {
           </button>
         </div>
 
+        {/* Invalid Location Error Notification Banner */}
+        {invalidLocationError && (
+          <div className="bg-gradient-to-r from-amber-50 to-orange-50 border-2 border-amber-400 rounded-2xl p-4 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 animate-in fade-in slide-in-from-top-2 duration-200">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0 shadow-xs">
+                <AlertTriangle size={20} />
+              </div>
+              <div>
+                <h4 className="font-bold text-amber-950 text-sm flex items-center gap-1.5">
+                  <span>{t('weather.invalidLocationTitle', 'Location Not Recognized')}</span>
+                  <span className="text-[10px] bg-amber-200 text-amber-900 font-extrabold uppercase px-1.5 py-0.5 rounded-md">
+                    Check Spelling
+                  </span>
+                </h4>
+                <p className="text-amber-900 text-xs mt-0.5 font-medium">
+                  {invalidLocationError}
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2 w-full sm:w-auto shrink-0">
+              <button
+                type="button"
+                onClick={() => {
+                  setInvalidLocationError(null);
+                  const inp = document.getElementById('google-place-input');
+                  if (inp) {
+                    inp.focus();
+                    inp.select();
+                  }
+                }}
+                className="w-full sm:w-auto text-xs font-black bg-amber-600 hover:bg-amber-700 active:scale-95 text-white px-4 py-2.5 rounded-xl transition-all shadow-xs cursor-pointer flex items-center justify-center gap-1.5"
+              >
+                <Sparkles size={14} />
+                <span>{t('weather.useRecommendation', 'Take Help of Maps Suggestions')}</span>
+              </button>
+            </div>
+          </div>
+        )}
+
         {/* Quick Popular Agricultural City Buttons */}
         <div translate="no" className="notranslate flex items-center gap-2 overflow-x-auto pt-1 pb-1 no-scrollbar">
           <span className="text-xs font-black text-sky-950 uppercase tracking-wider whitespace-nowrap flex items-center gap-1">
@@ -436,6 +503,7 @@ const WeatherDashboardContent = () => {
                 type="button"
                 onClick={() => {
                   const reqId = ++locationRequestIdRef.current;
+                  setInvalidLocationError(null);
                   setCity(c.query);
                   fetchWeather(c.query, c.lat, c.lon, reqId);
                 }}

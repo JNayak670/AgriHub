@@ -26,7 +26,7 @@ const extractText = (val, fallback = '') => {
 // Helper to strictly validate latitude/longitude coordinate bounds
 const isValidCoordinate = (n, min, max) => typeof n === 'number' && !isNaN(n) && isFinite(n) && n >= min && n <= max;
 
-const GooglePlaceAutocomplete = ({ onPlaceSelect, onQueryChange, initialValue = '', disabled = false }) => {
+const GooglePlaceAutocomplete = ({ onPlaceSelect, onQueryChange, onInvalidPlace, initialValue = '', disabled = false }) => {
   const { t, language } = useLanguage();
   const [query, setQuery] = useState(initialValue);
   const [suggestions, setSuggestions] = useState([]);
@@ -471,13 +471,24 @@ const GooglePlaceAutocomplete = ({ onPlaceSelect, onQueryChange, initialValue = 
     if (!isOpen || suggestions.length === 0) {
       if (e.key === 'Enter') {
         e.preventDefault();
-        if (query.trim()) {
-          if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
-          setIsOpen(false);
-          setSuggestions([]);
-          inputRef.current?.blur();
-          resolveDirectLocation(query.trim());
+        const trimmed = (query || '').trim();
+        if (!trimmed) {
+          if (onInvalidPlace) {
+            onInvalidPlace(t('weather.emptyPlaceError', 'Please enter a valid place name or select from Google Maps recommendations.'));
+          }
+          return;
         }
+        if (trimmed.length < 2) {
+          if (onInvalidPlace) {
+            onInvalidPlace(t('weather.shortPlaceError', 'Place name is too short. Please enter a valid location name or select from suggestions.'));
+          }
+          return;
+        }
+        if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
+        setIsOpen(false);
+        setSuggestions([]);
+        inputRef.current?.blur();
+        resolveDirectLocation(trimmed);
       }
       return;
     }
@@ -493,11 +504,12 @@ const GooglePlaceAutocomplete = ({ onPlaceSelect, onQueryChange, initialValue = 
       if (selectedIndex >= 0 && selectedIndex < suggestions.length) {
         handleSelectSuggestion(suggestions[selectedIndex]);
       } else if (query.trim()) {
+        const trimmed = query.trim();
         if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
         setIsOpen(false);
         setSuggestions([]);
         inputRef.current?.blur();
-        resolveDirectLocation(query.trim());
+        resolveDirectLocation(trimmed);
       }
     } else if (e.key === 'Escape') {
       setIsOpen(false);
@@ -526,6 +538,7 @@ const GooglePlaceAutocomplete = ({ onPlaceSelect, onQueryChange, initialValue = 
         {/* Place search input */}
         <input
           ref={inputRef}
+          id="google-place-input"
           type="text"
           value={query}
           onChange={handleInputChange}

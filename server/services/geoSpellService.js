@@ -547,17 +547,11 @@ export async function geocodeCity(cityName, apiKey) {
     // Fallback below
   }
 
-  // C. Fallback coordinate generation for arbitrary location
-  const hash = cityName.split('').reduce((acc, c) => acc + c.charCodeAt(0), 0);
-  const pseudoLat = 18.0 + (hash % 1200) / 100; // 18.00 to 30.00 N (India lat band)
-  const pseudoLon = 73.0 + (hash % 1500) / 100; // 73.00 to 88.00 E (India lon band)
-
-  return cacheAndReturn({
-    lat: Math.round(pseudoLat * 10000) / 10000,
-    lon: Math.round(pseudoLon * 10000) / 10000,
+  // C. Unrecognized or invalid location (no matching coordinates found)
+  return {
+    valid: false,
+    notFound: true,
     name: cityName,
-    state: 'India',
-    country: 'IN',
-    source: 'procedural_geo_fallback'
-  });
+    source: 'unrecognized_location'
+  };
 }
