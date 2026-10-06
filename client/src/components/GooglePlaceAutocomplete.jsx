@@ -23,6 +23,9 @@ const extractText = (val, fallback = '') => {
   return fallback;
 };
 
+// Helper to strictly validate latitude/longitude coordinate bounds
+const isValidCoordinate = (n, min, max) => typeof n === 'number' && !isNaN(n) && isFinite(n) && n >= min && n <= max;
+
 const GooglePlaceAutocomplete = ({ onPlaceSelect, onQueryChange, initialValue = '', disabled = false }) => {
   const { t, language } = useLanguage();
   const [query, setQuery] = useState(initialValue);
@@ -35,6 +38,7 @@ const GooglePlaceAutocomplete = ({ onPlaceSelect, onQueryChange, initialValue = 
   const containerRef = useRef(null);
   const inputRef = useRef(null);
   const debounceTimerRef = useRef(null);
+  const activeLookupRef = useRef(0);
 
   // Load Google Maps 'places' library
   let placesLib = null;
@@ -58,6 +62,7 @@ const GooglePlaceAutocomplete = ({ onPlaceSelect, onQueryChange, initialValue = 
   // Sync initial value when it changes externally (e.g. clicking Quick City pill)
   useEffect(() => {
     if (initialValue && initialValue !== query) {
+      activeLookupRef.current++;
       if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
       setQuery(initialValue);
       setSuggestions([]);
@@ -231,6 +236,8 @@ const GooglePlaceAutocomplete = ({ onPlaceSelect, onQueryChange, initialValue = 
 
   // Handle user typing: debounce the search and display suggestions
   const handleInputChange = (e) => {
+    // Invalidate any in-flight direct lookup when the query changes
+    activeLookupRef.current++;
     const val = e.target.value;
     setQuery(val);
     setSelectedIndex(-1);
@@ -254,6 +261,7 @@ const GooglePlaceAutocomplete = ({ onPlaceSelect, onQueryChange, initialValue = 
   const resolveDirectLocation = async (text) => {
     const trimmed = (text || '').trim();
     if (!trimmed) return;
+    const lookupId = ++activeLookupRef.current;
     setLoading(true);
 
     // 1. Check Google Maps Geocoder (pinpoints any village, road, or farm in India)
@@ -270,25 +278,35 @@ const GooglePlaceAutocomplete = ({ onPlaceSelect, onQueryChange, initialValue = 
           });
         });
 
+        // Invalidate direct lookup if query changed or newer lookup started
+        if (lookupId !== activeLookupRef.current) return;
+
         if (geoResult && geoResult.geometry?.location) {
           const rawLat = geoResult.geometry.location.lat;
           const rawLng = geoResult.geometry.location.lng;
           const lat = typeof rawLat === 'function' ? rawLat.call(geoResult.geometry.location) : Number(rawLat);
           const lon = typeof rawLng === 'function' ? rawLng.call(geoResult.geometry.location) : Number(rawLng);
-          const placeName = geoResult.address_components?.[0]?.long_name || trimmed;
-          const address = geoResult.formatted_address;
-          setLoading(false);
-          setIsOpen(false);
-          setSuggestions([]);
-          if (onPlaceSelect) onPlaceSelect({ name: String(placeName), address: String(address || ''), lat, lon });
-          return;
+
+          // Reject invalid geocoder coordinates before calling onPlaceSelect
+          if (isValidCoordinate(lat, -90, 90) && isValidCoordinate(lon, -180, 180)) {
+            const placeName = geoResult.address_components?.[0]?.long_name || trimmed;
+            const address = geoResult.formatted_address;
+            setLoading(false);
+            setIsOpen(false);
+            setSuggestions([]);
+            if (onPlaceSelect) onPlaceSelect({ name: String(placeName), address: String(address || ''), lat, lon });
+            return;
+          }
         }
       } catch (e) {}
     }
 
+    if (lookupId !== activeLookupRef.current) return;
+
     // 2. Check offline local database
     const local = searchPlacesFallback(trimmed, language)[0];
-    if (local && local.lat && local.lon) {
+    if (local && isValidCoordinate(local.lat, -90, 90) && isValidCoordinate(local.lon, -180, 180)) {
+      if (lookupId !== activeLookupRef.current) return;
       setLoading(false);
       setIsOpen(false);
       setSuggestions([]);
@@ -299,15 +317,20 @@ const GooglePlaceAutocomplete = ({ onPlaceSelect, onQueryChange, initialValue = 
     // 3. Check online backend village search
     try {
       const places = await apiService.searchPlaces(trimmed);
+      if (lookupId !== activeLookupRef.current) return;
       if (places && places.length > 0) {
         const top = places[0];
+        const sLat = isValidCoordinate(top.lat, -90, 90) ? top.lat : null;
+        const sLon = isValidCoordinate(top.lon, -180, 180) ? top.lon : null;
         setLoading(false);
         setIsOpen(false);
         setSuggestions([]);
-        if (onPlaceSelect) onPlaceSelect({ name: top.name, address: `${top.state}, ${top.country}`, lat: top.lat, lon: top.lon });
+        if (onPlaceSelect) onPlaceSelect({ name: top.name, address: `${top.state}, ${top.country}`, lat: sLat, lon: sLon });
         return;
       }
     } catch (e) {}
+
+    if (lookupId !== activeLookupRef.current) return;
 
     // 4. Fallback to name passthrough
     setLoading(false);
@@ -318,6 +341,8 @@ const GooglePlaceAutocomplete = ({ onPlaceSelect, onQueryChange, initialValue = 
 
   // Handle suggestion selection: instantly stop suggestions, fill input, and auto-fetch weather!
   const handleSelectSuggestion = async (item) => {
+    // Invalidate any pending direct lookup
+    activeLookupRef.current++;
     // 1. Instantly STOP suggestions, clear dropdown, and dismiss focus
     if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
     setIsOpen(false);
@@ -328,14 +353,14 @@ const GooglePlaceAutocomplete = ({ onPlaceSelect, onQueryChange, initialValue = 
     inputRef.current?.blur();
 
     // 2. Pre-resolve coordinates from item or local database
-    let lat = item.lat || null;
-    let lon = item.lon || null;
+    let lat = isValidCoordinate(item.lat, -90, 90) ? item.lat : null;
+    let lon = isValidCoordinate(item.lon, -180, 180) ? item.lon : null;
     let placeName = item.canonicalName || item.mainText;
 
-    if (!lat || !lon) {
+    if (lat === null || lon === null) {
       const clean = item.mainText.split(',')[0].trim().toLowerCase();
       const local = searchPlacesFallback(clean, language)[0];
-      if (local && local.lat && local.lon) {
+      if (local && isValidCoordinate(local.lat, -90, 90) && isValidCoordinate(local.lon, -180, 180)) {
         lat = local.lat;
         lon = local.lon;
         placeName = local.canonicalName || local.displayName || placeName;
@@ -343,7 +368,7 @@ const GooglePlaceAutocomplete = ({ onPlaceSelect, onQueryChange, initialValue = 
     }
 
     // 3. If Google Place prediction, attempt quick fetchFields with timeout
-    if (item.isGoogle && item.rawSuggestion?.placePrediction?.toPlace && (!lat || !lon)) {
+    if (item.isGoogle && item.rawSuggestion?.placePrediction?.toPlace && (lat === null || lon === null)) {
       setLoading(true);
       try {
         const place = item.rawSuggestion.placePrediction.toPlace();
@@ -357,11 +382,13 @@ const GooglePlaceAutocomplete = ({ onPlaceSelect, onQueryChange, initialValue = 
 
         const rawLat = place.location?.lat;
         const rawLng = place.location?.lng;
-        if (typeof rawLat === 'function') lat = rawLat.call(place.location);
-        else if (typeof rawLat === 'number') lat = rawLat;
+        const pLat = typeof rawLat === 'function' ? rawLat.call(place.location) : Number(rawLat);
+        const pLng = typeof rawLng === 'function' ? rawLng.call(place.location) : Number(rawLng);
 
-        if (typeof rawLng === 'function') lon = rawLng.call(place.location);
-        else if (typeof rawLng === 'number') lon = rawLng;
+        if (isValidCoordinate(pLat, -90, 90) && isValidCoordinate(pLng, -180, 180)) {
+          lat = pLat;
+          lon = pLng;
+        }
 
         const resolvedName = extractText(place.displayName);
         if (resolvedName) {
@@ -379,7 +406,7 @@ const GooglePlaceAutocomplete = ({ onPlaceSelect, onQueryChange, initialValue = 
       } finally {
         setLoading(false);
       }
-    } else if (item.isGoogle && item.placeId && (!lat || !lon) && window.google?.maps?.places?.PlacesService) {
+    } else if (item.isGoogle && item.placeId && (lat === null || lon === null) && window.google?.maps?.places?.PlacesService) {
       // Legacy PlacesService.getDetails
       try {
         await new Promise((resolve) => {
@@ -387,8 +414,12 @@ const GooglePlaceAutocomplete = ({ onPlaceSelect, onQueryChange, initialValue = 
           const service = new window.google.maps.places.PlacesService(dummyDiv);
           service.getDetails({ placeId: item.placeId, fields: ['name', 'geometry', 'formatted_address'] }, (place, status) => {
             if (status === 'OK' && place && place.geometry?.location) {
-              lat = place.geometry.location.lat();
-              lon = place.geometry.location.lng();
+              const pLat = place.geometry.location.lat();
+              const pLng = place.geometry.location.lng();
+              if (isValidCoordinate(pLat, -90, 90) && isValidCoordinate(pLng, -180, 180)) {
+                lat = pLat;
+                lon = pLng;
+              }
               if (place.name) placeName = place.name;
             }
             resolve();
@@ -398,7 +429,7 @@ const GooglePlaceAutocomplete = ({ onPlaceSelect, onQueryChange, initialValue = 
     }
 
     // If still missing coordinates, use Google Maps Geocoder
-    if ((!lat || !lon) && window.google?.maps?.Geocoder) {
+    if ((lat === null || lon === null) && window.google?.maps?.Geocoder) {
       try {
         const geocoder = new window.google.maps.Geocoder();
         const fullAddr = `${item.mainText}${item.secondaryText ? ', ' + item.secondaryText : ''}`;
@@ -408,20 +439,29 @@ const GooglePlaceAutocomplete = ({ onPlaceSelect, onQueryChange, initialValue = 
             else resolve(null);
           });
         });
-        if (geoRes) {
-          lat = geoRes.geometry.location.lat();
-          lon = geoRes.geometry.location.lng();
+        if (geoRes?.geometry?.location) {
+          const loc = geoRes.geometry.location;
+          const gLat = typeof loc.lat === 'function' ? loc.lat() : Number(loc.lat);
+          const gLon = typeof loc.lng === 'function' ? loc.lng() : Number(loc.lng);
+          if (isValidCoordinate(gLat, -90, 90) && isValidCoordinate(gLon, -180, 180)) {
+            lat = gLat;
+            lon = gLon;
+          }
         }
       } catch (e) {}
     }
+
+    // Reject invalid geocoder coordinates before calling onPlaceSelect
+    const finalLat = isValidCoordinate(lat, -90, 90) ? lat : null;
+    const finalLon = isValidCoordinate(lon, -180, 180) ? lon : null;
 
     // 4. Auto-fetch weather immediately!
     if (onPlaceSelect) {
       onPlaceSelect({
         name: placeName,
         address: item.secondaryText,
-        lat,
-        lon
+        lat: finalLat,
+        lon: finalLon
       });
     }
   };
@@ -466,6 +506,7 @@ const GooglePlaceAutocomplete = ({ onPlaceSelect, onQueryChange, initialValue = 
   };
 
   const handleClear = () => {
+    activeLookupRef.current++;
     if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
     setQuery('');
     if (onQueryChange) onQueryChange('');

@@ -435,6 +435,10 @@ export function correctCitySpelling(rawInput) {
   };
 }
 
+// In-memory memoization cache for geocoded queries
+const geocodeCache = new Map();
+const GEOCODE_CACHE_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
+
 /**
  * Step 2: Geocoding API (Latitude & Longitude)
  * Resolves city name to exact coordinates using OpenWeather Geocoding API or offline Indian coordinate database
@@ -447,6 +451,15 @@ export async function geocodeCity(cityName, apiKey) {
   // Extract base city name if query contains commas like "Kolkata, West Bengal, India"
   const cleanCity = cityName.split(',')[0].trim();
   const lowerKey = cleanCity.toLowerCase().trim();
+
+  // Check in-memory memoization cache (< 1ms)
+  if (geocodeCache.has(lowerKey)) {
+    const cached = geocodeCache.get(lowerKey);
+    if (Date.now() - cached.timestamp < GEOCODE_CACHE_TTL_MS) {
+      return cached.data;
+    }
+    geocodeCache.delete(lowerKey);
+  }
 
   // 1. Check multilingual / transliteration alias dictionary first (handles Bengali, Hindi & misspellings)
   const resolvedKey = CITY_ALIASES[lowerKey] || lowerKey;
@@ -478,22 +491,31 @@ export async function geocodeCity(cityName, apiKey) {
     };
   }
 
+  // Helper to store in memoization cache
+  const cacheAndReturn = (result) => {
+    geocodeCache.set(lowerKey, { data: result, timestamp: Date.now() });
+    if (result.name) {
+      geocodeCache.set(result.name.toLowerCase().trim(), { data: result, timestamp: Date.now() });
+    }
+    return result;
+  };
+
   // 2. Try OpenWeather Direct Geocoding API if key available
   if (apiKey && apiKey !== 'XXXXXXXXXX' && apiKey.length > 10) {
     try {
       const geoUrl = `https://api.openweathermap.org/geo/1.0/direct?q=${encodeURIComponent(cleanCity)},IN&limit=1&appid=${apiKey}`;
-      const geoRes = await axios.get(geoUrl, { timeout: 3500 });
+      const geoRes = await axios.get(geoUrl, { timeout: 2500 });
       
       if (geoRes.data && geoRes.data.length > 0) {
         const item = geoRes.data[0];
-        return {
+        return cacheAndReturn({
           lat: item.lat,
           lon: item.lon,
           name: item.name,
           state: item.state || 'India',
           country: item.country || 'IN',
           source: 'openweather_geocoding'
-        };
+        });
       }
     } catch (err) {
       // Fallback below
@@ -504,14 +526,14 @@ export async function geocodeCity(cityName, apiKey) {
   try {
     const osmUrl = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(cityName)}&format=json&limit=1&countrycodes=in`;
     const osmRes = await axios.get(osmUrl, {
-      timeout: 2800,
+      timeout: 2200,
       headers: { 'User-Agent': 'AgriHub-GeoService/1.0' }
     });
     if (osmRes.data && osmRes.data.length > 0) {
       const top = osmRes.data[0];
       const parts = (top.display_name || '').split(',').map(s => s.trim());
       const stateName = parts.length > 2 ? parts[parts.length - 2] : 'India';
-      return {
+      return cacheAndReturn({
         lat: parseFloat(top.lat),
         lon: parseFloat(top.lon),
         name: top.name || cleanCity,
@@ -519,7 +541,7 @@ export async function geocodeCity(cityName, apiKey) {
         state: stateName,
         country: 'IN',
         source: 'osm_village_geocoding'
-      };
+      });
     }
   } catch (osmErr) {
     // Fallback below
@@ -530,12 +552,12 @@ export async function geocodeCity(cityName, apiKey) {
   const pseudoLat = 18.0 + (hash % 1200) / 100; // 18.00 to 30.00 N (India lat band)
   const pseudoLon = 73.0 + (hash % 1500) / 100; // 73.00 to 88.00 E (India lon band)
 
-  return {
+  return cacheAndReturn({
     lat: Math.round(pseudoLat * 10000) / 10000,
     lon: Math.round(pseudoLon * 10000) / 10000,
     name: cityName,
     state: 'India',
     country: 'IN',
     source: 'procedural_geo_fallback'
-  };
+  });
 }

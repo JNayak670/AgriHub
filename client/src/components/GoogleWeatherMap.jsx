@@ -41,6 +41,37 @@ const MapCameraUpdater = ({ lat, lon }) => {
   return null;
 };
 
+// Inner Error Boundary to shield Google Maps WebGL / AdvancedMarker synchronization from breaking the dashboard
+class MapInnerErrorBoundary extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false };
+  }
+
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+
+  componentDidCatch(err) {
+    console.warn("Google Map WebGL/Marker render fallback engaged:", err);
+  }
+
+  componentDidUpdate(prevProps) {
+    if (prevProps.lat !== this.props.lat || prevProps.lon !== this.props.lon) {
+      if (this.state.hasError) {
+        this.setState({ hasError: false });
+      }
+    }
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return this.props.fallback;
+    }
+    return this.props.children;
+  }
+}
+
 const GoogleWeatherMap = ({ 
   lat = 22.5726, 
   lon = 88.3639, 
@@ -54,10 +85,9 @@ const GoogleWeatherMap = ({
   const rawCityStr = (typeof cityName === 'string' && cityName && cityName !== '[object Object]') ? cityName : 'Kolkata';
   const displayCityName = getLocalizedCityName(rawCityStr, language) || rawCityStr;
   
-  const numLat = Number(lat);
-  const numLon = Number(lon);
-  const safeLat = (!isNaN(numLat) && isFinite(numLat) && numLat !== 0) ? numLat : 22.5726;
-  const safeLon = (!isNaN(numLon) && isFinite(numLon) && numLon !== 0) ? numLon : 88.3639;
+  const isValidCoord = (n, min, max) => n !== null && n !== undefined && n !== '' && !isNaN(Number(n)) && isFinite(Number(n)) && Number(n) >= min && Number(n) <= max;
+  const safeLat = isValidCoord(lat, -90, 90) ? Number(lat) : 22.5726;
+  const safeLon = isValidCoord(lon, -180, 180) ? Number(lon) : 88.3639;
 
   const [mapType, setMapType] = useState('roadmap'); // 'roadmap' | 'hybrid'
   const [copied, setCopied] = useState(false);
@@ -77,7 +107,7 @@ const GoogleWeatherMap = ({
     if (!e || !e.detail || !e.detail.latLng) return;
     const clickedLat = e.detail.latLng.lat;
     const clickedLng = e.detail.latLng.lng;
-    if (onLocationSelect && clickedLat && clickedLng) {
+    if (onLocationSelect && typeof clickedLat === 'number' && typeof clickedLng === 'number' && !isNaN(clickedLat) && !isNaN(clickedLng)) {
       onLocationSelect({
         name: `Farm Spot (${clickedLat.toFixed(2)}°, ${clickedLng.toFixed(2)}°)`,
         lat: clickedLat,
@@ -155,76 +185,106 @@ const GoogleWeatherMap = ({
 
       {/* Map View Area (Explicit Height: 380px to prevent CF2 Map Height Collapse) */}
       <div className="relative w-full h-[380px] bg-slate-100">
-        
-        {apiKeyPresent ? (
-          // Full WebGL Google Maps Platform with AdvancedMarkerElement
-          <Map
-            mapId="DEMO_MAP_ID"
-            defaultCenter={{ lat: safeLat, lng: safeLon }}
-            center={{ lat: safeLat, lng: safeLon }}
-            defaultZoom={11}
-            mapTypeId={mapType}
-            onClick={handleMapClick}
-            style={{ width: '100%', height: '100%' }}
-            internalUsageAttributionIds={["gmp_git_agentskills_v1"]}
-            gestureHandling="greedy"
-            disableDefaultUI={false}
-          >
-            <MapCameraUpdater lat={safeLat} lon={safeLon} />
-
-            {/* AdvancedMarker Element at Selected Location */}
-            <AdvancedMarker 
-              key={`marker-${displayCityName}-${safeLat}-${safeLon}`}
-              position={{ lat: safeLat, lng: safeLon }}
-              title={`${displayCityName} (${temperature}°C)`}
-            >
-              {/* Custom High-Visibility Pin for Farmers */}
-              <div translate="no" className="notranslate relative flex flex-col items-center group cursor-pointer animate-in zoom-in-75 duration-300">
-                <div className="bg-sky-900 text-white text-xs font-black px-2.5 py-1 rounded-xl shadow-xl border-2 border-amber-300 flex items-center gap-1.5 whitespace-nowrap mb-1">
-                  <span>📍 {displayCityName}</span>
-                  <span className="bg-amber-400 text-amber-950 px-1 rounded font-black text-[11px]">
-                    {temperature}°C
-                  </span>
+        <MapInnerErrorBoundary 
+          lat={safeLat} 
+          lon={safeLon} 
+          fallback={
+            <div className="w-full h-full relative">
+              <iframe
+                title="Google Map Live Farm Station"
+                src={`https://maps.google.com/maps?q=${safeLat},${safeLon}&t=${mapType === 'hybrid' ? 'k' : 'm'}&z=11&output=embed`}
+                width="100%"
+                height="100%"
+                style={{ border: 0 }}
+                loading="lazy"
+                allowFullScreen
+                className="w-full h-full"
+              />
+              <div translate="no" className="notranslate absolute bottom-3 left-3 right-3 sm:right-auto bg-white/95 backdrop-blur-md border border-sky-300 rounded-xl p-2.5 text-xs text-sky-950 font-bold shadow-lg flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2">
+                  <div className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
+                  <span>Google Map Live • {displayCityName} ({temperature}°C, {condition})</span>
                 </div>
-                <div className="w-5 h-5 rounded-full bg-rose-600 border-2 border-white shadow-lg flex items-center justify-center animate-pulse">
-                  <div className="w-2 h-2 rounded-full bg-white" />
-                </div>
-                <div className="w-1 h-3 bg-rose-600 -mt-0.5 rounded-full" />
+                <a
+                  href={googleMapsUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-[11px] font-bold text-sky-700 hover:text-sky-900 underline flex items-center gap-1"
+                >
+                  Expand <ExternalLink size={11} />
+                </a>
               </div>
-            </AdvancedMarker>
-          </Map>
-        ) : (
-          // High-Fidelity Google Maps Interactive Embed Fallback (Works with 0 configuration!)
-          <div className="w-full h-full relative">
-            <iframe
-              title="Google Map Live Farm Station"
-              src={`https://maps.google.com/maps?q=${safeLat},${safeLon}&t=${mapType === 'hybrid' ? 'k' : 'm'}&z=11&output=embed`}
-              width="100%"
-              height="100%"
-              style={{ border: 0 }}
-              loading="lazy"
-              allowFullScreen
-              className="w-full h-full"
-            />
-
-            {/* Floating Info Pill overlay */}
-            <div translate="no" className="notranslate absolute bottom-3 left-3 right-3 sm:right-auto bg-white/95 backdrop-blur-md border border-sky-300 rounded-xl p-2.5 text-xs text-sky-950 font-bold shadow-lg flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2">
-                <div className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
-                <span>Google Map Live • {displayCityName} ({temperature}°C, {condition})</span>
-              </div>
-              <a
-                href={googleMapsUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-[11px] font-bold text-sky-700 hover:text-sky-900 underline flex items-center gap-1"
-              >
-                Expand <ExternalLink size={11} />
-              </a>
             </div>
-          </div>
-        )}
+          }
+        >
+          {apiKeyPresent ? (
+            // Full WebGL Google Maps Platform with AdvancedMarkerElement
+            <Map
+              mapId="DEMO_MAP_ID"
+              defaultCenter={{ lat: safeLat, lng: safeLon }}
+              center={{ lat: safeLat, lng: safeLon }}
+              defaultZoom={11}
+              mapTypeId={mapType}
+              onClick={handleMapClick}
+              style={{ width: '100%', height: '100%' }}
+              internalUsageAttributionIds={["gmp_git_agentskills_v1"]}
+              gestureHandling="greedy"
+              disableDefaultUI={false}
+            >
+              <MapCameraUpdater lat={safeLat} lon={safeLon} />
 
+              {/* AdvancedMarker Element at Selected Location without crashing dynamic key */}
+              <AdvancedMarker 
+                position={{ lat: safeLat, lng: safeLon }}
+                title={`${displayCityName} (${temperature}°C)`}
+              >
+                {/* Custom High-Visibility Pin for Farmers */}
+                <div translate="no" className="notranslate relative flex flex-col items-center group cursor-pointer animate-in zoom-in-75 duration-300">
+                  <div className="bg-sky-900 text-white text-xs font-black px-2.5 py-1 rounded-xl shadow-xl border-2 border-amber-300 flex items-center gap-1.5 whitespace-nowrap mb-1">
+                    <span>📍 {displayCityName}</span>
+                    <span className="bg-amber-400 text-amber-950 px-1 rounded font-black text-[11px]">
+                      {temperature}°C
+                    </span>
+                  </div>
+                  <div className="w-5 h-5 rounded-full bg-rose-600 border-2 border-white shadow-lg flex items-center justify-center animate-pulse">
+                    <div className="w-2 h-2 rounded-full bg-white" />
+                  </div>
+                  <div className="w-1 h-3 bg-rose-600 -mt-0.5 rounded-full" />
+                </div>
+              </AdvancedMarker>
+            </Map>
+          ) : (
+            // High-Fidelity Google Maps Interactive Embed Fallback (Works with 0 configuration!)
+            <div className="w-full h-full relative">
+              <iframe
+                title="Google Map Live Farm Station"
+                src={`https://maps.google.com/maps?q=${safeLat},${safeLon}&t=${mapType === 'hybrid' ? 'k' : 'm'}&z=11&output=embed`}
+                width="100%"
+                height="100%"
+                style={{ border: 0 }}
+                loading="lazy"
+                allowFullScreen
+                className="w-full h-full"
+              />
+
+              {/* Floating Info Pill overlay */}
+              <div translate="no" className="notranslate absolute bottom-3 left-3 right-3 sm:right-auto bg-white/95 backdrop-blur-md border border-sky-300 rounded-xl p-2.5 text-xs text-sky-950 font-bold shadow-lg flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2">
+                  <div className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
+                  <span>Google Map Live • {displayCityName} ({temperature}°C, {condition})</span>
+                </div>
+                <a
+                  href={googleMapsUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-[11px] font-bold text-sky-700 hover:text-sky-900 underline flex items-center gap-1"
+                >
+                  Expand <ExternalLink size={11} />
+                </a>
+              </div>
+            </div>
+          )}
+        </MapInnerErrorBoundary>
       </div>
 
       {/* Bottom Bar: Instructions & Google Maps Platform Notice */}

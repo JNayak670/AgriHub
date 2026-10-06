@@ -1,6 +1,6 @@
 // Source: Adapted with Google Maps Platform Code Assist
 // client/src/components/WeatherDashboard.jsx
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { 
   CloudSun, 
   Droplets, 
@@ -26,6 +26,7 @@ import { useLanguage } from '../context/LanguageContext';
 import { getLocalizedCityName } from '../constants/indianPlaces';
 import GooglePlaceAutocomplete from './GooglePlaceAutocomplete';
 import GoogleWeatherMap from './GoogleWeatherMap';
+import { telemetry } from '../services/telemetry';
 
 // Error Boundary to prevent weather search crashes from blanking the page
 class WeatherErrorBoundary extends React.Component {
@@ -40,6 +41,9 @@ class WeatherErrorBoundary extends React.Component {
 
   componentDidCatch(error, errorInfo) {
     console.warn('WeatherDashboard ErrorBoundary caught error:', error, errorInfo);
+    try {
+      telemetry.trackError('WeatherDashboard ErrorBoundary', error);
+    } catch (e) {}
   }
 
   render() {
@@ -62,7 +66,6 @@ class WeatherErrorBoundary extends React.Component {
                 sessionStorage.removeItem('agrihub_weather_lon');
               } catch (e) {}
               this.setState({ hasError: false, error: null });
-              window.location.reload();
             }}
             className="px-6 py-2.5 bg-sky-600 hover:bg-sky-700 text-white rounded-xl text-xs font-black transition-all shadow-md cursor-pointer"
           >
@@ -80,6 +83,7 @@ const WeatherDashboardContent = () => {
   const [city, setCity] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+  const locationRequestIdRef = useRef(0);
 
   // Google Maps API Key (configured via client/.env: VITE_GOOGLE_MAPS_API_KEY)
   const googleMapsKey = (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_GOOGLE_MAPS_API_KEY)
@@ -95,7 +99,7 @@ const WeatherDashboardContent = () => {
       const numLat = Number(savedLat);
       const numLon = Number(savedLon);
 
-      if (savedCity && typeof savedCity === 'string' && savedCity !== '[object Object]' && !isNaN(numLat) && !isNaN(numLon) && isFinite(numLat) && isFinite(numLon) && numLat !== 0) {
+      if (savedCity && typeof savedCity === 'string' && savedCity !== '[object Object]' && !isNaN(numLat) && !isNaN(numLon) && isFinite(numLat) && isFinite(numLon)) {
         return {
           city: savedCity,
           coordinates: { lat: numLat, lon: numLon },
@@ -171,23 +175,28 @@ const WeatherDashboardContent = () => {
   ];
 
   const parseCoord = (val, fallback) => {
-    if (val === null || val === undefined) return fallback;
+    if (val === null || val === undefined || val === '') return fallback;
     const n = Number(val);
-    return (!isNaN(n) && isFinite(n) && n !== 0) ? n : fallback;
+    return (!isNaN(n) && isFinite(n)) ? n : fallback;
   };
 
-  const fetchWeather = async (targetCity = city, targetLat = null, targetLon = null) => {
+  const fetchWeather = async (targetCity = city, targetLat = null, targetLon = null, requestId = null) => {
+    const currentRequestId = requestId || ++locationRequestIdRef.current;
     const rawCityName = typeof targetCity === 'string' 
       ? targetCity.trim() 
       : (targetCity?.name || targetCity?.mainText || '');
     const cleanCityName = (rawCityName && rawCityName !== '[object Object]') ? rawCityName : (city || 'Kolkata');
 
-    if (!cleanCityName && (targetLat === null || targetLon === null)) return;
+    if (!cleanCityName && (targetLat === null || targetLon === null || targetLat === undefined || targetLon === undefined)) return;
     setLoading(true);
     setError(null);
 
     try {
       const response = await apiService.getWeather(cleanCityName, targetLat, targetLon);
+      // Discard response if a newer location selection has taken place
+      if (currentRequestId !== locationRequestIdRef.current) {
+        return;
+      }
       if (response && response.data) {
         const d = response.data;
         const newCity = (typeof d.city === 'string' && d.city && d.city !== '[object Object]') ? d.city : cleanCityName;
@@ -216,24 +225,34 @@ const WeatherDashboardContent = () => {
         }));
       }
     } catch (err) {
+      if (currentRequestId !== locationRequestIdRef.current) return;
       console.warn("Weather fetch fallback engaged:", err);
       setError("Could not load weather data for this location.");
     } finally {
-      setLoading(false);
+      if (currentRequestId === locationRequestIdRef.current) {
+        setLoading(false);
+      }
     }
   };
 
   // Handle selection from Google Places Autocomplete
   const handlePlaceSelect = ({ name, address, lat, lon }) => {
-    const safeName = typeof name === 'string' ? name : 'Selected Location';
-    setCity(safeName);
-    fetchWeather(safeName, lat, lon);
+    const reqId = ++locationRequestIdRef.current;
+    if (typeof name === 'string' && name.trim()) {
+      setCity(name.trim());
+    }
+    const safeCityName = typeof name === 'string' && name.trim() ? name.trim() : (city || 'Kolkata');
+    fetchWeather(safeCityName, lat, lon, reqId);
   };
 
   // Handle click on the Google Map
   const handleMapLocationSelect = ({ name, lat, lon }) => {
-    const safeName = typeof name === 'string' ? name : 'Selected Location';
-    fetchWeather(safeName, lat, lon);
+    const reqId = ++locationRequestIdRef.current;
+    if (typeof name === 'string' && name.trim()) {
+      setCity(name.trim());
+    }
+    const safeCityName = typeof name === 'string' && name.trim() ? name.trim() : (city || 'Kolkata');
+    fetchWeather(safeCityName, lat, lon, reqId);
   };
 
   // Weather Emoji Icon Resolver (Fail-safe against null / undefined / objects)
@@ -358,8 +377,11 @@ const WeatherDashboardContent = () => {
               const fallbackCity = (typeof weatherData?.city === 'string' && weatherData.city !== '[object Object]') ? weatherData.city : 'Kolkata';
               const target = rawCity || fallbackCity;
               const isSameCity = (fallbackCity || '').toLowerCase() === target.toLowerCase();
+              
+              const geocodeReqId = ++locationRequestIdRef.current;
+
               if (isSameCity) {
-                fetchWeather(target, currentLat, currentLon);
+                fetchWeather(target, currentLat, currentLon, geocodeReqId);
                 return;
               }
 
@@ -368,21 +390,28 @@ const WeatherDashboardContent = () => {
                 try {
                   const geocoder = new window.google.maps.Geocoder();
                   geocoder.geocode({ address: target, region: 'in' }, (results, status) => {
+                    // Discard a geocoding response after a newer location selection
+                    if (geocodeReqId !== locationRequestIdRef.current) {
+                      return;
+                    }
+
                     if (status === 'OK' && results && results[0]?.geometry?.location) {
                       const loc = results[0].geometry.location;
-                      const latVal = typeof loc.lat === 'function' ? loc.lat() : Number(loc.lat);
-                      const lonVal = typeof loc.lng === 'function' ? loc.lng() : Number(loc.lng);
+                      const rawLat = typeof loc.lat === 'function' ? loc.lat() : Number(loc.lat);
+                      const rawLng = typeof loc.lng === 'function' ? loc.lng() : Number(loc.lng);
+                      const latVal = typeof rawLat === 'number' && !isNaN(rawLat) && isFinite(rawLat) ? rawLat : null;
+                      const lonVal = typeof rawLng === 'number' && !isNaN(rawLng) && isFinite(rawLng) ? rawLng : null;
                       const placeName = results[0].address_components?.[0]?.long_name || target;
-                      fetchWeather(placeName, latVal, lonVal);
+                      fetchWeather(placeName, latVal, lonVal, geocodeReqId);
                     } else {
-                      fetchWeather(target, null, null);
+                      fetchWeather(target, null, null, geocodeReqId);
                     }
                   });
                   return;
                 } catch (e) {}
               }
 
-              fetchWeather(target, null, null);
+              fetchWeather(target, null, null, geocodeReqId);
             }}
             disabled={loading}
             className="bg-sky-600 hover:bg-sky-700 active:scale-[0.98] text-white px-7 py-3.5 rounded-2xl font-black transition-all shadow-md flex items-center justify-center gap-2 shrink-0 cursor-pointer"
@@ -406,8 +435,9 @@ const WeatherDashboardContent = () => {
                 key={c.key}
                 type="button"
                 onClick={() => {
+                  const reqId = ++locationRequestIdRef.current;
                   setCity(c.query);
-                  fetchWeather(c.query, c.lat, c.lon);
+                  fetchWeather(c.query, c.lat, c.lon, reqId);
                 }}
                 className={`text-xs font-bold px-3 py-1.5 rounded-xl border transition-all whitespace-nowrap cursor-pointer flex items-center gap-1 ${
                   isCurrent

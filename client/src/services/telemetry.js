@@ -17,16 +17,7 @@ const emitConsoleLog = (category, title, data) => {
 };
 
 const sendBeacon = async (payload) => {
-  try {
-    if (typeof navigator !== 'undefined' && navigator.sendBeacon) {
-      const blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
-      const sent = navigator.sendBeacon(TELEMETRY_ENDPOINT, blob);
-      if (sent) return;
-    }
-  } catch {
-    // Fallback to fetch below
-  }
-
+  // Primary telemetry path: fetch with client authorization header and keepalive
   try {
     await fetch(TELEMETRY_ENDPOINT, {
       method: 'POST',
@@ -37,6 +28,16 @@ const sendBeacon = async (payload) => {
       body: JSON.stringify(payload),
       keepalive: true
     });
+    return;
+  } catch {
+    // Fallback path below if fetch is blocked or page is unloading
+  }
+
+  try {
+    if (typeof navigator !== 'undefined' && navigator.sendBeacon) {
+      const blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
+      navigator.sendBeacon(TELEMETRY_ENDPOINT, blob);
+    }
   } catch {
     // Server might be offline or initializing - ignore silently on client
   }

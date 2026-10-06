@@ -6,6 +6,13 @@ axios.defaults.headers.common['x-agrihub-client'] = 'portal-web';
 
 const API_BASE = (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_API_URL) ? import.meta.env.VITE_API_URL.replace(/\/$/, '') : 'http://localhost:5000';
 
+// Client-side in-memory caches for instant (0ms) UX response
+const clientWeatherCache = new Map();
+const CLIENT_WEATHER_TTL_MS = 3 * 60 * 1000; // 3 minutes
+
+const clientPlacesCache = new Map();
+const CLIENT_PLACES_TTL_MS = 10 * 60 * 1000; // 10 minutes
+
 export const apiService = {
   // 1. Health check
   checkHealth: async () => {
@@ -21,13 +28,41 @@ export const apiService = {
 
   // 2. Weather
   getWeather: async (city = 'Pune', lat = null, lon = null) => {
-    telemetry.track('WEATHER_QUERY', `⛅ Weather Search: "${city}"${lat !== null && lon !== null ? ` [${lat}, ${lon}]` : ''}`, { city, lat, lon });
+    const hasCoords = lat !== null && lon !== null && !isNaN(lat) && !isNaN(lon);
+    const cacheKey = hasCoords
+      ? `coord_${Number(lat).toFixed(2)}_${Number(lon).toFixed(2)}`
+      : `city_${(city || 'Pune').toLowerCase().trim()}`;
+
+    // Instant client-side cache return (0ms)
+    if (clientWeatherCache.has(cacheKey)) {
+      const cached = clientWeatherCache.get(cacheKey);
+      if (Date.now() - cached.timestamp < CLIENT_WEATHER_TTL_MS) {
+        telemetry.track('WEATHER_RESULT', `⚡ Weather Loaded (Instant Client Cache 0ms): ${city}`, cached.data);
+        return { success: true, data: cached.data, fromClientCache: true };
+      }
+      clientWeatherCache.delete(cacheKey);
+    }
+
+    telemetry.track('WEATHER_QUERY', `⛅ Weather Search: "${city}"${hasCoords ? ` [${lat}, ${lon}]` : ''}`, { city, lat, lon });
     try {
-      const url = lat !== null && lon !== null
+      const url = hasCoords
         ? `${API_BASE}/api/weather?city=${encodeURIComponent(city)}&lat=${lat}&lon=${lon}`
         : `${API_BASE}/api/weather?city=${encodeURIComponent(city)}`;
       const res = await axios.get(url, { timeout: 3500 });
-      telemetry.track('WEATHER_RESULT', `🌤️ Weather Loaded: ${city} (${res.data?.data?.temp}°C, ${res.data?.data?.condition})`, res.data?.data);
+      
+      const data = res.data?.data;
+      if (data) {
+        const cacheEntry = { data, timestamp: Date.now() };
+        clientWeatherCache.set(cacheKey, cacheEntry);
+        if (data.city) {
+          clientWeatherCache.set(`city_${data.city.toLowerCase().trim()}`, cacheEntry);
+        }
+        if (data.coordinates?.lat && data.coordinates?.lon) {
+          clientWeatherCache.set(`coord_${Number(data.coordinates.lat).toFixed(2)}_${Number(data.coordinates.lon).toFixed(2)}`, cacheEntry);
+        }
+      }
+
+      telemetry.track('WEATHER_RESULT', `🌤️ Weather Loaded: ${city} (${data?.temp}°C, ${data?.condition})`, data);
       return res.data;
     } catch (e) {
       // Local smart weather generator
@@ -57,9 +92,21 @@ export const apiService = {
   // 2b. Location Recommendations / Places Search
   searchPlaces: async (query = '') => {
     if (!query || query.trim().length < 2) return [];
+    const qKey = query.toLowerCase().trim();
+
+    // Instant client-side cache return (0ms)
+    if (clientPlacesCache.has(qKey)) {
+      const cached = clientPlacesCache.get(qKey);
+      if (Date.now() - cached.timestamp < CLIENT_PLACES_TTL_MS) {
+        return cached.places;
+      }
+      clientPlacesCache.delete(qKey);
+    }
+
     try {
       const res = await axios.get(`${API_BASE}/api/weather/places?query=${encodeURIComponent(query.trim())}`, { timeout: 2500 });
       if (res.data && res.data.success && Array.isArray(res.data.places)) {
+        clientPlacesCache.set(qKey, { places: res.data.places, timestamp: Date.now() });
         return res.data.places;
       }
       return [];
