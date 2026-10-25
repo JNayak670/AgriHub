@@ -70,11 +70,11 @@ export default function Fertilizer() {
 
   // 5 Unique Soil Types in Fertilizer.csv
   const soilTypes = [
-    { id: 'Loamy', label: 'Loamy (दोमट)' },
-    { id: 'Clayey', label: 'Clayey (चिकनी)' },
-    { id: 'Sandy', label: 'Sandy (रेतीली)' },
-    { id: 'Black', label: 'Black (काली)' },
-    { id: 'Red', label: 'Red (लाल)' }
+    { id: 'Loamy', label: 'Loamy' },
+    { id: 'Clayey', label: 'Clayey' },
+    { id: 'Sandy', label: 'Sandy' },
+    { id: 'Black', label: 'Black' },
+    { id: 'Red', label: 'Red' }
   ];
 
   const applyPreset = (crop, soil, temp, hum, moist, n, p, k) => {
@@ -241,7 +241,7 @@ export default function Fertilizer() {
                   />
                   <div className="flex justify-between text-[10px] text-rose-800 font-semibold mt-0.5">
                     <span>25°C</span>
-                    <span className="font-bold text-rose-950">Range: 25–38°C</span>
+                    {/*<span className="font-bold text-rose-950">Range: 25–38°C</span>*/}
                     <span>38°C</span>
                   </div>
                 </div>
@@ -263,7 +263,7 @@ export default function Fertilizer() {
                   />
                   <div className="flex justify-between text-[10px] text-sky-800 font-semibold mt-0.5">
                     <span>50%</span>
-                    <span className="font-bold text-sky-950">Range: 50–72%</span>
+                    {/*<span className="font-bold text-sky-950">Range: 50–72%</span>*/}
                     <span>72%</span>
                   </div>
                 </div>
@@ -285,7 +285,7 @@ export default function Fertilizer() {
                   />
                   <div className="flex justify-between text-[10px] text-teal-800 font-semibold mt-0.5">
                     <span>25%</span>
-                    <span className="font-bold text-teal-950">Range: 25–65%</span>
+                    {/*<span className="font-bold text-teal-950">Range: 25–65%</span>*/}
                     <span>65%</span>
                   </div>
                 </div>

@@ -168,7 +168,7 @@ export default function CropRecommend() {
                   />
                   <div className="flex justify-between text-[10px] text-sky-800 font-semibold mt-0.5">
                     <span>Min: 0</span>
-                    <span className="text-sky-950 font-bold">Range: 0–140</span>
+                    {/* <span className="text-sky-950 font-bold">Range: 0–140</span> */}
                     <span>Max: 140</span>
                   </div>
                 </div>
@@ -189,7 +189,7 @@ export default function CropRecommend() {
                   />
                   <div className="flex justify-between text-[10px] text-indigo-800 font-semibold mt-0.5">
                     <span>Min: 5</span>
-                    <span className="text-indigo-950 font-bold">Range: 5–145</span>
+                    {/* <span className="text-indigo-950 font-bold">Range: 5–145</span> */}
                     <span>Max: 145</span>
                   </div>
                 </div>
@@ -210,7 +210,7 @@ export default function CropRecommend() {
                   />
                   <div className="flex justify-between text-[10px] text-amber-800 font-semibold mt-0.5">
                     <span>Min: 5</span>
-                    <span className="text-amber-950 font-bold">Range: 5–205</span>
+                    {/* <span className="text-amber-950 font-bold">Range: 5–205</span> */}
                     <span>Max: 205</span>
                   </div>
                 </div>
@@ -264,7 +264,7 @@ export default function CropRecommend() {
                   />
                   <div className="flex justify-between text-[10px] text-rose-800 font-semibold mt-0.5">
                     <span>8.8°C (Cold/Hill)</span>
-                    <span className="font-bold text-rose-950">Dataset: 8.8–43.7°C</span>
+                    {/* <span className="font-bold text-rose-950">Dataset: 8.8–43.7°C</span> */}
                     <span>43.7°C (Heat)</span>
                   </div>
                 </div>
@@ -296,7 +296,7 @@ export default function CropRecommend() {
                   />
                   <div className="flex justify-between text-[10px] text-teal-800 font-semibold mt-0.5">
                     <span>20 mm (Arid)</span>
-                    <span className="font-bold text-teal-950">Dataset: 20–298.6 mm</span>
+                   {/*  <span className="font-bold text-teal-950">Dataset: 20–298.6 mm</span> */}
                     <span>300 mm (Heavy Rain)</span>
                   </div>
                 </div>
@@ -317,7 +317,7 @@ export default function CropRecommend() {
                   />
                   <div className="flex justify-between text-[10px] text-sky-800 font-semibold mt-0.5">
                     <span>14% (Dry Air)</span>
-                    <span className="font-bold text-sky-950">Dataset: 14.3–99.9%</span>
+                    {/* <span className="font-bold text-sky-950">Dataset: 14.3–99.9%</span> */}
                     <span>100% (Saturated)</span>
                   </div>
                 </div>
